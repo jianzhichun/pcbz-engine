@@ -52,9 +52,7 @@ Upstream patches added for it (each only adds or guards; `0001` and `0002` are u
 | `0009-cjk-fonts.patch` | a system CJK font behind Plex, so Chinese draws |
 | `0010-embedded-entry-points.patch` | embedded: New/Open/Open recent, Help > Connect AI assistants and the Assistant (AI features) do nothing but say why; no "Local MCP enabled" |
 
-`render-server/workspace.patch` and `render-server/Cargo.lock.patch` (applied by the render-server workflow only) replace the `rfd`
-crate with `render-server/shims/rfd`, whose `FileDialog` asks the host process instead of the operating system, and carry the lock
-entries that follow (the new member, `rfd` as a path crate, `image`'s JPEG codec). They are not in `patches/` because `engine.yml`
+`render-server/workspace.patch` (applied by the render-server workflow only) replaces the `rfd` crate with `render-server/shims/rfd`, whose `FileDialog` asks the host process instead of the operating system; the workflow then runs `cargo update --workspace` for the lock entries that follow (the new member, `rfd` as a path crate) and prints that lock diff. They are not in `patches/` because `engine.yml`
 builds the CLI with `--locked` from a tree that has no render server.
 
 ## Wasm page (spike, the editor as the plugin page)

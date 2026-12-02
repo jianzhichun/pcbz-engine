@@ -1,14 +1,12 @@
-diff --git a/Cargo.toml b/Cargo.toml
-index 2e0dfd3..4bcffe8 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -75,6 +75,9 @@ eframe = { path = "vendor/eframe" }
+@@ -82,6 +82,9 @@
  # Empty-clipboard paste-chord completion + test seams; see vendor/egui-winit/PATCH.md.
  egui-winit = { path = "vendor/egui-winit" }
  
 +# PCBZ render server: every native file dialog is answered by the host process, not the OS.
 +rfd = { path = "apps/pcbcraft-render-server/shims/rfd" }
 +
- # Shared viewport callbacks require SolidCraft's published renderer fixes.
- egui-wgpu = { git = "https://github.com/tangency-labs/solidcraft.git", rev = "73bdb6cdd39efc3899fb54e7217289a630a89efe" }
- winit = { git = "https://github.com/tangency-labs/solidcraft.git", rev = "73bdb6cdd39efc3899fb54e7217289a630a89efe" }
+ # SolidCraft vendors egui with its own fixes; its egui-wgpu and the toolkit build against that copy,
+ # so the whole egui family comes from the same revision.
+ ecolor = { git = "https://github.com/tangency-labs/solidcraft.git", rev = "de3c68956eebed3aa0ac0ba26e91492fa6adaea8" }

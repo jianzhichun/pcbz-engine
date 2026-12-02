@@ -73,19 +73,26 @@ jobs:
           [ "$(git -C upstream rev-parse HEAD)" = "$commit" ] || { echo "fetched the wrong commit"; exit 1; }
           for p in patches/*.patch; do git -C upstream apply --verbose "../$p"; done
           cp -R render-server upstream/apps/pcbcraft-render-server
-          # the workspace-level part of the render server: the root Cargo.toml (the rfd shim replaces rfd) and the lock entries
-          # that follow from it and from the new member. Kept out of patches/ because engine.yml builds the CLI with --locked
-          # from a tree that has no render server.
-          rm upstream/apps/pcbcraft-render-server/workspace.patch upstream/apps/pcbcraft-render-server/Cargo.lock.patch
+          # the workspace-level part of the render server: the root Cargo.toml (the rfd shim replaces rfd). Kept out of
+          # patches/ because engine.yml builds the CLI with --locked from a tree that has no render server.
+          rm upstream/apps/pcbcraft-render-server/workspace.patch
           git -C upstream apply --verbose ../render-server/workspace.patch
-          git -C upstream apply --verbose ../render-server/Cargo.lock.patch
+      - uses: dtolnay/rust-toolchain@stable
+      - name: lock entries for the new member and the shim
+        shell: bash
+        working-directory: upstream
+        run: |
+          # Only the workspace's own entries move (the new member, rfd now a path); every other locked version stays as
+          # upstream pinned it, and a package the lock lacks gets the newest compatible one. The diff is in the log.
+          cargo update --workspace
+          git diff --stat Cargo.lock
+          git diff Cargo.lock
       - name: Linux software Vulkan (lavapipe) and a Chinese font
         if: matrix.target == 'linux-x64'
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools fonts-wqy-microhei strace
           vulkaninfo --summary || true
-      - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: upstream
