@@ -1,5 +1,5 @@
 diff --git a/crates/mcp/src/backend.rs b/crates/mcp/src/backend.rs
-index 08ff589..3e90d91 100644
+index bc65950b..c096f7c3 100644
 --- a/crates/mcp/src/backend.rs
 +++ b/crates/mcp/src/backend.rs
 @@ -141,6 +141,9 @@ impl Backend for Headless {
@@ -46,7 +46,7 @@ index 08ff589..3e90d91 100644
  /// Window commands and editor inspection fail with a reason instead of silently succeeding,
  /// because a bare session has no window to act on. Clipboard/export queries, provisional
 diff --git a/crates/mcp/src/tools.rs b/crates/mcp/src/tools.rs
-index 6036524..b92fdf9 100644
+index 04108eb4..fa9e9e1d 100644
 --- a/crates/mcp/src/tools.rs
 +++ b/crates/mcp/src/tools.rs
 @@ -81,6 +81,14 @@ pub fn tool_definitions() -> Vec<Value> {
@@ -64,7 +64,7 @@ index 6036524..b92fdf9 100644
      ]
  }
  
-@@ -206,6 +214,7 @@ pub fn call_tool(backend: &mut dyn Backend, name: &str, args: &Value) -> Value {
+@@ -225,6 +233,7 @@ pub fn call_tool(backend: &mut dyn Backend, name: &str, args: &Value) -> Value {
          "resolve_counterparts" => backend.call("project.resolve_counterparts", args.clone()),
          "inspect_project" => backend.call("project.inspect", json!({})),
          "inspect_editor" => backend.call("editor.inspect", json!({})),

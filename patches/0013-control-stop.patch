@@ -20,9 +20,11 @@
 # answer paths) and crates/app/src/board_drc/jobs.rs (the test-only hold). CRLF and native/worker
 # protocol are unchanged.
 
+diff --git a/crates/app/src/board_drc/jobs.rs b/crates/app/src/board_drc/jobs.rs
+index 711a759e..f3985b67 100644
 --- a/crates/app/src/board_drc/jobs.rs
 +++ b/crates/app/src/board_drc/jobs.rs
-@@ -457,6 +457,14 @@
+@@ -457,6 +457,14 @@ mod native {
          atomic::{AtomicBool, AtomicUsize, Ordering},
          mpsc::{self, Receiver, TryRecvError},
      };
@@ -37,7 +39,7 @@
      /// Bound CPU checker workers across every view and live MCP endpoint in this process.
      #[cfg(test)]
      pub(super) static TEST_LOCK: Mutex<()> = Mutex::new(());
-@@ -508,6 +516,16 @@
+@@ -508,6 +516,16 @@ mod native {
              let spawned = std::thread::Builder::new().name("pcbcraft-snapshot".into()).spawn(move || {
                  let report = {
                      let _slot = slot;
@@ -54,9 +56,11 @@
                      loop {
                          if stop.load(Ordering::Relaxed) {
                              break Ok(None);
+diff --git a/crates/app/src/live_control.rs b/crates/app/src/live_control.rs
+index bb936f0d..f6e5cdc2 100644
 --- a/crates/app/src/live_control.rs
 +++ b/crates/app/src/live_control.rs
-@@ -43,9 +43,59 @@
+@@ -43,9 +43,59 @@ pub(super) struct LiveControl {
      /// The current request generation ([`Self::next_generation`]); each request is stamped with
      /// it when it authenticates.
      generation: Arc<AtomicU64>,
@@ -116,7 +120,7 @@
  #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
  enum RequestDecision {
      #[default]
-@@ -170,6 +220,45 @@
+@@ -170,6 +220,45 @@ fn failed_reply(failure: &Failure) -> Value {
      json!({"error": failure.message(), "code": failure.code(), "details": failure.details()})
  }
  
@@ -162,7 +166,7 @@
  impl std::fmt::Debug for LiveControl {
      /// Identify the endpoint in diagnostics without logging its credential.
      fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-@@ -195,15 +284,17 @@
+@@ -195,15 +284,17 @@ impl LiveControl {
          let (send, requests) = mpsc::sync_channel(1);
          let ctx = ctx.clone();
          let generation = Arc::new(AtomicU64::new(0));
@@ -182,7 +186,7 @@
      }
  
      /// Start a new request generation, revoking every request that arrived before: the chat
-@@ -213,6 +304,11 @@
+@@ -213,6 +304,11 @@ impl LiveControl {
          self.generation.fetch_add(1, Ordering::AcqRel) + 1
      }
  
@@ -194,7 +198,7 @@
      /// The current request generation.
      pub(super) fn current(&self) -> u64 {
          self.generation.load(Ordering::Acquire)
-@@ -455,6 +551,11 @@
+@@ -455,6 +551,11 @@ impl PcbApp {
                  let port = self.live_control.as_ref().map_or(0, LiveControl::port);
                  self.remote_check.queue.submit(crate::board_drc::jobs::Request { id: 0, job });
                  self.remote_check.request = Some((request, chat, port));
@@ -206,7 +210,7 @@
                  ctx.request_repaint();
              }
              Err(error) => request.answer(Err(error.into())),
-@@ -463,6 +564,19 @@
+@@ -463,6 +564,19 @@ impl PcbApp {
  
      /// Retire expired/revoked/stale checks without blocking other MCP edits or window input.
      pub(super) fn poll_remote_check(&mut self, ctx: &egui::Context) {
@@ -226,7 +230,7 @@
          let valid = self.remote_check.request.as_ref().is_some_and(|(request, chat, port)| {
              !request.expired()
                  && if *chat {
-@@ -496,6 +610,13 @@
+@@ -496,6 +610,13 @@ impl PcbApp {
          if self.remote_check.queue.busy() {
              ctx.request_repaint_after(Duration::from_millis(8));
          }
@@ -240,7 +244,7 @@
      }
  
      /// Use the bounded worker for prepared copper edits and footprint revisions. Parameter and policy checks remain shared.
-@@ -937,6 +1058,7 @@
+@@ -933,6 +1054,7 @@ fn listen(
      token: &Token,
      stop: &AtomicBool,
      generation: &AtomicU64,
@@ -248,7 +252,7 @@
      send: &SyncSender<Request>,
      ctx: &egui::Context,
      wait: Duration,
-@@ -960,7 +1082,7 @@
+@@ -956,7 +1078,7 @@ fn listen(
                      _ => break,
                  },
              };
@@ -257,7 +261,7 @@
                  Ok(worker) => workers.push(worker),
                  Err(_) => thread::park_timeout(ACCEPT_POLL),
              }
-@@ -979,6 +1101,7 @@
+@@ -975,6 +1097,7 @@ fn serve_peer(
      token: &Token,
      stop: &AtomicBool,
      generation: &AtomicU64,
@@ -265,7 +269,7 @@
      send: &SyncSender<Request>,
      ctx: &egui::Context,
      wait: Duration,
-@@ -996,6 +1119,13 @@
+@@ -992,6 +1115,13 @@ fn serve_peer(
          let _ = peer.send(&failed_reply(&failure));
          return;
      }

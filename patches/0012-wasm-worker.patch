@@ -22,10 +22,10 @@
 # this app's exports instead of eframe's WebRunner.
 
 diff --git a/Cargo.lock b/Cargo.lock
-index e071901..c621346 100644
+index 5088e011..4e021361 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3045,10 +3045,14 @@ name = "pcbcraft-web"
+@@ -3090,10 +3090,14 @@ name = "pcbcraft-web"
  version = "0.1.0"
  dependencies = [
   "eframe",
@@ -41,7 +41,7 @@ index e071901..c621346 100644
   "wasm-bindgen-futures",
   "web-sys",
 diff --git a/apps/pcbcraft-web/Cargo.toml b/apps/pcbcraft-web/Cargo.toml
-index 84346b1..4bf9e34 100644
+index 84346b14..4bf9e340 100644
 --- a/apps/pcbcraft-web/Cargo.toml
 +++ b/apps/pcbcraft-web/Cargo.toml
 @@ -7,15 +7,24 @@ rust-version.workspace = true
@@ -71,7 +71,7 @@ index 84346b1..4bf9e34 100644
 -web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement"] }
 +web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "OffscreenCanvas"] }
 diff --git a/apps/pcbcraft-web/src/main.rs b/apps/pcbcraft-web/src/main.rs
-index 6ef2abd..f4aafff 100644
+index 6ef2abd8..f4aafff8 100644
 --- a/apps/pcbcraft-web/src/main.rs
 +++ b/apps/pcbcraft-web/src/main.rs
 @@ -1,6 +1,7 @@
@@ -156,7 +156,7 @@ index 6ef2abd..f4aafff 100644
  #[wasm_bindgen::prelude::wasm_bindgen]
 diff --git a/apps/pcbcraft-web/src/worker/input.rs b/apps/pcbcraft-web/src/worker/input.rs
 new file mode 100644
-index 0000000..0d43399
+index 00000000..0d43399b
 --- /dev/null
 +++ b/apps/pcbcraft-web/src/worker/input.rs
 @@ -0,0 +1,157 @@
@@ -319,7 +319,7 @@ index 0000000..0d43399
 +}
 diff --git a/apps/pcbcraft-web/src/worker/mod.rs b/apps/pcbcraft-web/src/worker/mod.rs
 new file mode 100644
-index 0000000..0275ee3
+index 00000000..0275ee33
 --- /dev/null
 +++ b/apps/pcbcraft-web/src/worker/mod.rs
 @@ -0,0 +1,417 @@
@@ -741,7 +741,7 @@ index 0000000..0275ee3
 +    });
 +}
 diff --git a/crates/app/src/board_outputs.rs b/crates/app/src/board_outputs.rs
-index 01994ce..4e42ab3 100644
+index d52718c6..c2d8afa9 100644
 --- a/crates/app/src/board_outputs.rs
 +++ b/crates/app/src/board_outputs.rs
 @@ -209,6 +209,8 @@ use wasm_bindgen::prelude::*;
@@ -754,7 +754,7 @@ index 01994ce..4e42ab3 100644
      let a;
      let requested=false;
 diff --git a/crates/app/src/board_setup/profile_io.rs b/crates/app/src/board_setup/profile_io.rs
-index 8b2436a..7328608 100644
+index 8b2436af..73286087 100644
 --- a/crates/app/src/board_setup/profile_io.rs
 +++ b/crates/app/src/board_setup/profile_io.rs
 @@ -128,7 +128,7 @@ use wasm_bindgen::prelude::*;
@@ -767,7 +767,7 @@ index 8b2436a..7328608 100644
  extern "C" {
      #[wasm_bindgen(js_name=pickSetupProfile)]
 diff --git a/crates/app/src/host.rs b/crates/app/src/host.rs
-index 52b4cb5..4b71072 100644
+index 52b4cb52..4b71072b 100644
 --- a/crates/app/src/host.rs
 +++ b/crates/app/src/host.rs
 @@ -18,10 +18,28 @@ pub(crate) enum Request {
@@ -818,10 +818,10 @@ index 52b4cb5..4b71072 100644
  pub(crate) fn take() -> Option<Request> {
      let mut queue = REQUESTS.lock().ok()?;
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index a63094d..020ae85 100644
+index fa7f974b..f333aaee 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -47,6 +47,8 @@ mod hierarchy;
+@@ -51,6 +51,8 @@ mod hierarchy;
  mod home;
  #[cfg(target_arch = "wasm32")]
  pub mod host;
@@ -829,8 +829,8 @@ index a63094d..020ae85 100644
 +mod worker_app;
  mod inline_text;
  mod inspection_selection;
- mod library_editors;
-@@ -613,6 +615,13 @@ impl PcbApp {
+ mod issue_report;
+@@ -700,6 +702,13 @@ impl PcbApp {
  
      /// Start a new project, first asking whether to save any unsaved changes it would replace.
      fn new_project(&mut self, ctx: &egui::Context) {
@@ -844,7 +844,7 @@ index a63094d..020ae85 100644
          self.unless_unsaved(unsaved::Then::New, ctx);
      }
  
-@@ -658,6 +667,13 @@ impl PcbApp {
+@@ -745,6 +754,13 @@ impl PcbApp {
  
      /// Open a file that replaces the current session, first asking whether to save unsaved changes.
      fn open_project_file(&mut self, ctx: &egui::Context) {
@@ -858,7 +858,7 @@ index a63094d..020ae85 100644
          self.unless_unsaved(unsaved::Then::Open, ctx);
      }
  
-@@ -2724,6 +2740,9 @@ impl PcbApp {
+@@ -3004,6 +3020,9 @@ impl PcbApp {
                      }
                      self.save_project_file(None, ctx);
                  }
@@ -868,7 +868,7 @@ index a63094d..020ae85 100644
                  host::Request::Command { id, params } => {
                      if self.files.busy() {
                          host::retry(host::Request::Command { id, params });
-@@ -2744,9 +2763,17 @@ impl PcbApp {
+@@ -3024,9 +3043,17 @@ impl PcbApp {
                  "project": project,
                  "message": self.message,
                  "notice": self.file_notice,
@@ -887,7 +887,7 @@ index a63094d..020ae85 100644
  
      /// Adopt project file results and handle Close before considering a timed Save, even in
 diff --git a/crates/app/src/library_editors/io.rs b/crates/app/src/library_editors/io.rs
-index 22de19b..74319bb 100644
+index 0b157d44..63cab8a6 100644
 --- a/crates/app/src/library_editors/io.rs
 +++ b/crates/app/src/library_editors/io.rs
 @@ -170,7 +170,7 @@ use wasm_bindgen::prelude::*;
@@ -900,10 +900,10 @@ index 22de19b..74319bb 100644
  extern "C" {
      #[wasm_bindgen(js_name=pickLibraryItem)]
 diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
-index 5be396c..082b4f9 100644
+index 64845bd8..5aacb05a 100644
 --- a/crates/app/src/project_files.rs
 +++ b/crates/app/src/project_files.rs
-@@ -516,7 +516,21 @@ impl ProjectFiles {
+@@ -553,7 +553,21 @@ impl ProjectFiles {
          let job = self.job.as_mut()?;
          #[cfg(target_arch = "wasm32")]
          if let Some(download) = &mut job.download {
@@ -927,7 +927,7 @@ index 5be396c..082b4f9 100644
          let revision = job.revision;
          let result = match job.receiver.try_recv() {
 diff --git a/crates/app/src/project_files/web.rs b/crates/app/src/project_files/web.rs
-index 6dd2b4b..7267c46 100644
+index 6dd2b4b5..7267c468 100644
 --- a/crates/app/src/project_files/web.rs
 +++ b/crates/app/src/project_files/web.rs
 @@ -114,6 +114,8 @@ pub(super) fn open_bytes(bytes: Arc<[u8]>) -> Result<Outcome, String> {
@@ -977,7 +977,7 @@ index 6dd2b4b..7267c46 100644
  }
 diff --git a/crates/app/src/worker_app.rs b/crates/app/src/worker_app.rs
 new file mode 100644
-index 0000000..5fec4a1
+index 00000000..5fec4a13
 --- /dev/null
 +++ b/crates/app/src/worker_app.rs
 @@ -0,0 +1,44 @@
@@ -1026,7 +1026,7 @@ index 0000000..5fec4a1
 +    }
 +}
 diff --git a/crates/chrome/src/fonts.rs b/crates/chrome/src/fonts.rs
-index 1ca503a..dcf7d15 100644
+index 1ca503a6..dcf7d154 100644
 --- a/crates/chrome/src/fonts.rs
 +++ b/crates/chrome/src/fonts.rs
 @@ -43,6 +43,18 @@ pub(crate) fn hebrew_fallback() -> Option<&'static Arc<FontData>> {

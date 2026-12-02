@@ -18,7 +18,7 @@
 # ImeRect, set from platform_output.ime).
 
 diff --git a/apps/pcbcraft-web/src/worker/mod.rs b/apps/pcbcraft-web/src/worker/mod.rs
-index 0275ee3..01d4d91 100644
+index 0275ee33..01d4d91f 100644
 --- a/apps/pcbcraft-web/src/worker/mod.rs
 +++ b/apps/pcbcraft-web/src/worker/mod.rs
 @@ -41,11 +41,23 @@ struct Report {
@@ -62,10 +62,10 @@ index 0275ee3..01d4d91 100644
          let dirty = !shapes.is_empty() || !self.deltas.set.is_empty() || report.repaint;
          if dirty {
 diff --git a/crates/app/src/editor_workspace.rs b/crates/app/src/editor_workspace.rs
-index a5729dd..24b48c4 100644
+index 43189eb2..7a0a4850 100644
 --- a/crates/app/src/editor_workspace.rs
 +++ b/crates/app/src/editor_workspace.rs
-@@ -168,7 +168,6 @@ impl EditorViews {
+@@ -223,7 +223,6 @@ impl EditorViews {
      }
  
      /// Inline drafts own text input until accepted or cancelled, including in a native host.
@@ -74,10 +74,10 @@ index a5729dd..24b48c4 100644
          self.active.schematic.text_edit.is_some() || self.rest.values().any(|view| view.schematic.text_edit.is_some())
      }
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 6d96536..5620e1c 100644
+index 0363e65c..145bcd96 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -2794,6 +2794,12 @@ impl PcbApp {
+@@ -3074,6 +3074,12 @@ impl PcbApp {
                  "message": self.message,
                  "notice": self.file_notice,
                  "read_only": host::read_only(),

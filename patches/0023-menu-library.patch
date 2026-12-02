@@ -1,5 +1,5 @@
 diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
-index e8946cb..920ae27 100644
+index 21ed2340..d46c30e2 100644
 --- a/crates/chrome/assets/shared-ui/zh.json
 +++ b/crates/chrome/assets/shared-ui/zh.json
 @@ -1007,5 +1007,17 @@

@@ -4,7 +4,7 @@
 # wraps it and shows the reason on the status bar.
 
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index ffc371b..0810f8e 100644
+index ffc371b5..0810f8e4 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -51,6 +51,15 @@ impl PcbApp {
@@ -24,10 +24,10 @@ index ffc371b..0810f8e 100644
      pub fn is_busy(&self) -> bool {
          self.startup_open.is_some() || self.files.busy()
 diff --git a/crates/engine/src/session_scope.rs b/crates/engine/src/session_scope.rs
-index 228f957..557fb17 100644
+index c82b9ce4..43491056 100644
 --- a/crates/engine/src/session_scope.rs
 +++ b/crates/engine/src/session_scope.rs
-@@ -33,7 +33,14 @@ impl Session {
+@@ -34,7 +34,14 @@ impl Session {
          Self { scope, ..Self::default() }
      }
  

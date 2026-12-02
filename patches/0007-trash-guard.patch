@@ -2,9 +2,11 @@
 # Why: the one place the app starts gio / osascript / powershell for the person's files is the library folder trash. A host that must start
 # no helper process calls pcbcraft_storage::library::refuse_system_trash (new_embedded does); the removal then fails, registration kept.
 
+diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
+index d680fa4a..c9a59a85 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
-@@ -17,6 +17,8 @@
+@@ -17,6 +17,8 @@ impl PcbApp {
          // Detached editor windows become windows inside the host's surface (egui's embedded
          // viewports): there is no operating system to give them real ones.
          ctx.set_embed_viewports(true);
@@ -13,9 +15,11 @@
          let storage: Option<&dyn eframe::Storage> = None;
          let preferences = storage.and_then(|s| s.get_string(PREFERENCES_KEY)).map(|text| Preferences::parse(&text)).unwrap_or_default();
          let mut views = EditorViews::default();
+diff --git a/crates/storage/src/library.rs b/crates/storage/src/library.rs
+index 4e959196..5f1e49c2 100644
 --- a/crates/storage/src/library.rs
 +++ b/crates/storage/src/library.rs
-@@ -244,6 +244,13 @@
+@@ -373,6 +373,13 @@ pub fn deletion_snapshot(root: &Path) -> Result<NativeSource, String> {
      load(root)
  }
  
@@ -29,9 +33,11 @@
  /// Move a confirmed library folder to the platform's trash. A failed or unavailable trash
  /// service preserves the registration and reports an error; there is no permanent-delete fallback.
  pub fn trash_library(root: &Path) -> Result<(), String> {
+diff --git a/crates/storage/src/trash.rs b/crates/storage/src/trash.rs
+index 2bbe0dc0..a17b56e7 100644
 --- a/crates/storage/src/trash.rs
 +++ b/crates/storage/src/trash.rs
-@@ -2,8 +2,17 @@
+@@ -2,6 +2,12 @@
  
  use std::{fs, path::Path};
  
@@ -41,7 +47,12 @@
 +    TRASH_REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
 +}
 +
- /// Move a folder through the platform trash service with no permanent-delete fallback.
+ #[cfg(target_os = "windows")]
+ mod windows;
+ 
+@@ -16,6 +22,9 @@ const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+ /// delete permanently instead (network drives, UNC paths, folders over the size limit), the
+ /// folder is kept and an error is returned without deleting anything.
  pub(crate) fn directory(root: &Path) -> Result<(), String> {
 +    if TRASH_REFUSED.load(std::sync::atomic::Ordering::Relaxed) {
 +        return Err("System trash is unavailable in this editor; registration retained".into());

@@ -1,6 +1,6 @@
 # Translate the display values in material measurements, leaving source documents and units unchanged.
 diff --git a/crates/app/src/board_setup/materials.rs b/crates/app/src/board_setup/materials.rs
-index fde35b0..7989c1b 100644
+index fde35b0d..7989c1b8 100644
 --- a/crates/app/src/board_setup/materials.rs
 +++ b/crates/app/src/board_setup/materials.rs
 @@ -1,6 +1,7 @@
@@ -172,13 +172,15 @@ index fde35b0..7989c1b 100644
          edit.product = "Revised".into();
          let revised = edit.value().unwrap();
 diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
-index 3a9ddf9..7a1bdf3 100644
+index 011d439b..10689831 100644
 --- a/crates/chrome/assets/shared-ui/zh.json
 +++ b/crates/chrome/assets/shared-ui/zh.json
 @@ -1418,5 +1418,22 @@
+  "Assign to all on Apply": "应用时分配给全部所选网络",
   "Remove from all on Apply": "应用时从全部所选网络移除",
   "Set wire color": "设置导线颜色",
-  "Set wire width": "设置导线宽度",
+- "Set wire width": "设置导线宽度"
++ "Set wire width": "设置导线宽度",
 + "Typical": "典型值",
 + "Minimum": "最小值",
 + "Maximum": "最大值",
@@ -195,6 +197,5 @@ index 3a9ddf9..7a1bdf3 100644
 + "Choose method": "选择方法",
 + "Technical details": "技术详情",
 + "Technical properties": "技术属性",
-+ "Measurement conditions": "测量条件",
-  "fragment.invalid_library_documents": "库文档无效"
++ "Measurement conditions": "测量条件"
  }

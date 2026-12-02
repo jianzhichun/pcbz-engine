@@ -81,7 +81,9 @@
   "crates/app/src/lib.rs": {
     "PCBZ {VERSION}": 1,
     "X {}  Y {}": 1,
-    "v{VERSION}": 1
+    "v{VERSION}": 1,
+    "desktop ({}, {})": 1,
+    "PCBCraft {}\\nHost: {host}\\nScreen: {screen}\\nProject: {project}": 1
   },
   "crates/app/src/library_editors/canvas.rs": {
     "{number} {}": 1,
@@ -110,7 +112,8 @@
     " · {license}": 1,
     "{} {}/{} r{}": 1,
     "{} · {}/{} · r{}": 1,
-    "{}/{} r{}": 1
+    "{}/{} r{}": 1,
+    "{name}: {reason}": 2
   },
   "crates/app/src/library_workspace/project.rs": {
     "{reference} · {location}": 1
@@ -118,7 +121,9 @@
   "crates/app/src/library_workspace/tests.rs": {
     "Fit {label}": 1,
     "Zoom in {label}": 1,
-    "name: {name} → GUI renamed symbol": 1
+    "name: {name} → GUI renamed symbol": 1,
+    "{tool}: Built-in libraries are read-only": 1,
+    "{tool}: Wait for the current library operation to finish": 1
   },
   "crates/app/src/live_control.rs": {
     "Finish the current dialog or file operation in the editor before running `{}`": 1
@@ -127,7 +132,8 @@
     "{name}: {error}": 1
   },
   "crates/app/src/native_part_properties.rs": {
-    "{}: {error}": 1
+    "{}: {error}": 1,
+    "{name}: {reason}": 1
   },
   "crates/app/src/net_class_editor.rs": {
     " · {rule}": 1,
@@ -298,7 +304,9 @@
     "Enter {} to {}": 2,
     "INTENDED_{index}": 1,
     "Net {net} highlighted": 1,
-    "Short · {finding}": 1
+    "Short · {finding}": 1,
+    "Schematic canvas {}": 1,
+    "PCB canvas {}": 2
   },
   "crates/app/src/tests/board_via_nets.rs": {
     "Choose net {option}": 1
@@ -414,5 +422,93 @@
   },
   "crates/chrome/src/workspace/catalog.rs": {
     "{} · {identity}": 1
+  },
+  "crates/app/src/annotation_review.rs": {
+    "{count} {}": 1,
+    "{current} → {proposed}{}": 1,
+    "R1 is used by 2 parts · {name}. Rename all but one by hand.": 1,
+    "No free number for C? · {name}.": 1,
+    "D? · {name} is locked and stays unnumbered.": 1
+  },
+  "crates/app/src/component_table.rs": {
+    "{} / {} r{}": 1,
+    "{}: {rest}": 1,
+    "{} · {} / {} r{}": 1
+  },
+  "crates/app/src/issue_report.rs": {
+    "%{byte:02X}": 1,
+    "{ISSUE_URL}?title={}&body={}": 1,
+    "{ISSUE_URL}?title={}": 1,
+    "Undo moves wire ends\\n\\n{}": 1,
+    "{ISSUE_URL}?title=Crash%20%26%20burn&body=Line%20one%0Aline%20two": 1,
+    "{ISSUE_URL}?title=Crash": 1,
+    "Screen: Home{notes}": 1,
+    "Screen: PCB{notes}": 1,
+    "## What happened\\n\\n{}\\n": 1,
+    "\\n## {heading}\\n\\n{}\\n": 1,
+    "\\n## Technical details\\n\\n```text\\n{}\\n```\\n": 1
+  },
+  "crates/app/src/library_editors/pin_table.rs": {
+    "{i},S{i:04},input,bank-{},{side},{}\\n": 1,
+    "Page 1 of {} · {} shown": 1,
+    "more than {} rows": 1,
+    "Selected file exceeds the {} KiB pin-table limit.": 2,
+    "{:.1} mm": 1,
+    "{number},SIG_{i}/ALT_{i},{etype},{unit},{side}\\n": 1,
+    "{i},PIN_{i},{etype},main,{side}\\n": 1
+  },
+  "crates/app/src/library_workspace/checks.rs": {
+    "{}/{} r{}": 1,
+    "A{}": 1,
+    "acme/tps62130-rgt-{:04} r1": 1,
+    "first {}": 1,
+    "{omitted} more": 1
+  },
+  "crates/app/src/native_sources/tests.rs": {
+    "{path}: unsupported native item path": 1
+  },
+  "crates/app/src/net_inspector.rs": {
+    "{} · {pins}": 1,
+    "{page} · {name}": 1,
+    "{page} · {name} — {}": 1,
+    "2 · {long_name} — global label, hierarchical label": 1,
+    "{row_label} · 1 part pin on this sheet": 1
+  },
+  "crates/app/src/render_workspace/native.rs": {
+    "Change color for layer {name}": 1,
+    "Show layer {name}": 3
+  },
+  "crates/app/src/render_workspace/raytrace.rs": {
+    "{name} #{r:02X}{g:02X}{b:02X}": 1
+  },
+  "crates/app/src/schematic_canvas/tests.rs": {
+    "(pin passive line (at {x} {y:.2} {angle}) (length 2.54) (name \\\"P{n}\\\" {font}) (number \\\"{n}\\\" {font}))\\n": 1
+  },
+  "crates/app/src/schematic_canvas/wires.rs": {
+    "{} ({pins} {})": 1
+  },
+  "crates/app/src/sheet_text.rs": {
+    "X: {e}": 1,
+    "Y: {e}": 1
+  },
+  "crates/app/src/tests/annotation_review.rs": {
+    "R? → R2 · {}": 5,
+    "R? · {name} is locked and stays unnumbered.": 1,
+    "C? → C1 · {}": 2,
+    "D? → D1 · {}": 3,
+    "Current sheet: {}": 1
+  },
+  "crates/app/src/tests/component_table.rs": {
+    "{reference}: another component is already R9": 1
+  },
+  "crates/app/src/tests/issue_report.rs": {
+    "PCBCraft {}": 2,
+    "Screen: {title}\\n": 1
+  },
+  "crates/app/src/wire_cleanup.rs": {
+    "{n} {}": 1
+  },
+  "crates/chrome/src/library_workspace.rs": {
+    "row_badge:lock:{NAME}": 1
   }
 }

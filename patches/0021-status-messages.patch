@@ -1,8 +1,8 @@
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index de9105d..d01981d 100644
+index 1b694852..5a446c21 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -1476,7 +1476,7 @@ impl PcbApp {
+@@ -1649,7 +1649,7 @@ impl PcbApp {
      /// PCB views report their active tool/layer and explicitly label a hidden active layer.
      /// A mirrored board keeps its orientation label alongside action hints and errors.
      fn status(&mut self, ui: &mut Ui) {
@@ -11,7 +11,7 @@ index de9105d..d01981d 100644
          let message = self.message.clone();
          let cancelable = if matches!(self.dialog, Dialog::None) && !self.home && self.views.active.workspace == Workspace::Board {
              self.cancelable_pour()
-@@ -1543,7 +1543,7 @@ impl PcbApp {
+@@ -1720,7 +1720,7 @@ impl PcbApp {
                      ui.label(dim(pcbcraft_chrome::i18n::tr_label("Bottom view")));
                  }
                  if let Some(message) = message {
@@ -20,7 +20,7 @@ index de9105d..d01981d 100644
                  } else if self.views.active.board.clipboard.active() {
                      ui.label(dim(pcbcraft_chrome::i18n::tr_label("Paste · Click to place · R rotate · Esc cancel")));
                  } else if self.views.active.workspace == Workspace::Board && self.views.active.board.placement.is_some() {
-@@ -1572,13 +1572,13 @@ impl PcbApp {
+@@ -1746,13 +1746,13 @@ impl PcbApp {
                      // File results, such as a saved fabrication archive, would otherwise be hidden
                      // behind the board status in this workspace.
                      if let Some(notice) = &self.file_notice {
@@ -37,7 +37,7 @@ index de9105d..d01981d 100644
                      }));
                  } else if self.views.active.schematic.tool.is_none()
                      && !self.views.active.schematic.selection.no_connects.is_empty()
-@@ -1594,9 +1594,11 @@ impl PcbApp {
+@@ -1768,9 +1768,11 @@ impl PcbApp {
                      ui.label(match tool {
                          Tool::NoConnect { .. } => dim(pcbcraft_chrome::i18n::tr_label("No connect · Esc cancel")),
                          Tool::Field { .. } => dim(pcbcraft_chrome::i18n::tr_label("Move symbol field · Esc to cancel")),
@@ -50,9 +50,9 @@ index de9105d..d01981d 100644
 +                            pcbcraft_chrome::i18n::tr_label("Move sheet · Esc to cancel")
 +                        }),
                          Tool::NetLabel { .. } => dim(pcbcraft_chrome::i18n::tr_label("Place net label · R to rotate · Esc to cancel")),
+                         Tool::Text { .. } => dim("Place text · R to rotate · Esc to cancel"),
                          Tool::Hierarchy { .. } => dim(pcbcraft_chrome::i18n::tr_label("Hierarchical sheet or label · Esc to cancel")),
-                         Tool::PlaceSymbol { definition, .. } => dim(format!("Place {} · R rotate · Esc to cancel", definition.name)),
-@@ -1616,14 +1618,14 @@ impl PcbApp {
+@@ -1791,14 +1793,14 @@ impl PcbApp {
                      ui.label(dim(pcbcraft_chrome::i18n::tr_label("Wire segment selected · Del delete")));
                  } else if self.views.active.schematic.selection.single_wire().is_some() {
                      ui.label(dim(if self.views.active.schematic.whole_wire_drag {
@@ -71,15 +71,15 @@ index de9105d..d01981d 100644
              },
              |ui| {
 diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
-index c230060..48e82b8 100644
+index d8c77514..1bdce90c 100644
 --- a/crates/chrome/assets/shared-ui/zh.json
 +++ b/crates/chrome/assets/shared-ui/zh.json
 @@ -964,5 +964,44 @@
   "User": "用户层",
   "View or project changed; reopen properties to continue.": "视图或工程已更改；请重新打开属性继续。",
   "View or project changed; reopen the label action to continue.": "视图或工程已更改；请重新打开标签操作继续。",
--"Apply board defaults": "应用电路板默认值"
-+"Apply board defaults": "应用电路板默认值",
+- "Apply board defaults": "应用电路板默认值"
++ "Apply board defaults": "应用电路板默认值",
 + "An arrangement collection can contain up to 32 arrangements.": "一个布局集合最多可包含 32 个布局。",
 + "External clipboard text exceeds 64 KiB.": "剪贴板文本超过 64 KiB。",
 + "Hierarchical sheet symbols and interfaces retain their orientation.": "层次图纸符号和接口保持其方向。",

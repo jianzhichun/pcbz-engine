@@ -6,7 +6,7 @@
 # Additive: nothing changes when the flag is false.
 
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index f763ff6..853a173 100644
+index f763ff64..853a1732 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -14,6 +14,9 @@ impl PcbApp {
@@ -28,10 +28,10 @@ index f763ff6..853a173 100644
          }
      }
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 3cf45d9..aa08346 100644
+index af83f2f2..18b1e1ca 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -385,6 +385,9 @@ pub struct PcbApp {
+@@ -431,6 +431,9 @@ pub struct PcbApp {
      /// Recovery snapshots of unsaved work and the opt-in timed save to the project.
      #[cfg(not(target_arch = "wasm32"))]
      autosave: autosave::Autosave,
@@ -41,7 +41,7 @@ index 3cf45d9..aa08346 100644
  }
  
  /// The Schematic workspace's ribbon tabs, in order.
-@@ -720,6 +723,13 @@ impl PcbApp {
+@@ -807,6 +810,13 @@ impl PcbApp {
  
      /// Start a save or download for the current snapshot and report setup failures.
      fn save_project_file(&mut self, encoding: Option<SaveFormat>, ctx: &egui::Context) {
@@ -56,16 +56,16 @@ index 3cf45d9..aa08346 100644
          self.file_notice = None;
      }
 diff --git a/crates/app/src/live_control.rs b/crates/app/src/live_control.rs
-index d2e5121..d80602e 100644
+index 71dcca4f..bb936f0d 100644
 --- a/crates/app/src/live_control.rs
 +++ b/crates/app/src/live_control.rs
-@@ -813,7 +813,8 @@ impl Editor for LiveEditor<'_> {
+@@ -893,7 +893,8 @@ impl Editor for LiveEditor<'_> {
          if app.parts.is_modal() && !matches!(command, "window.set_catalog_mode" | "window.set_panel") {
              return Some(format!("Close the Parts Catalog or switch it to compact mode before running `{command}`"));
          }
--        if command == "project.new" && app.files.dirty(&app.session) {
+-        if pcbcraft_engine::replaces_project(command) && app.files.dirty(&app.session) {
 +        // An embedded host keeps the project file itself, so nothing in the editor is "unsaved".
-+        if command == "project.new" && !app.embedded && app.files.dirty(&app.session) {
-             return Some("The open project has unsaved changes. Save or discard them in the editor before starting a new project.".to_owned());
++        if !app.embedded && pcbcraft_engine::replaces_project(command) && app.files.dirty(&app.session) {
+             return Some("The open project has unsaved changes. Save or discard them in the editor before replacing the project.".to_owned());
          }
          None

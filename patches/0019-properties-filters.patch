@@ -1,25 +1,25 @@
 diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
-index 99112b3..f2cdb7a 100644
+index 222da50c..fb4233ff 100644
 --- a/crates/chrome/assets/shared-ui/zh.json
 +++ b/crates/chrome/assets/shared-ui/zh.json
-@@ -75,6 +75,7 @@
+@@ -61,6 +61,7 @@
   "Board": "电路板",
   "Board Setup": "电路板设置",
   "Board materials": "板材料",
 + "Boards": "电路板",
   "Bottom view": "底视图",
   "Break": "断开",
-  "Browse Library": "浏览库",
-@@ -647,6 +648,7 @@
-  "Setup": "设置",
-  "Sheet": "图纸",
+  "Browser": "浏览器",
+@@ -429,6 +430,7 @@
+  "Send (Enter)": "发送（Enter）",
+  "Settings": "设置",
   "Sheet color": "图纸颜色",
 + "Sheet parameters": "图纸参数",
   "Sheets": "图纸",
-  "Shortcuts": "快捷键",
   "Shove through vias": "推挤通孔过孔",
+  "Shove tracks": "推挤走线",
 diff --git a/crates/chrome/src/properties.rs b/crates/chrome/src/properties.rs
-index 028fe52..eacb18f 100644
+index 222d7258..f1a3be17 100644
 --- a/crates/chrome/src/properties.rs
 +++ b/crates/chrome/src/properties.rs
 @@ -81,7 +81,7 @@ pub fn text_action(ui: &mut Ui, label: &str, value: &mut String, action: &str) -
@@ -29,10 +29,10 @@ index 028fe52..eacb18f 100644
 -        let label = ui.add_sized(vec2(72.0, t.control_height), egui::Label::new(label).halign(Align::Min));
 +        let label = ui.add_sized(vec2(72.0, t.control_height), egui::Label::new(crate::i18n::tr_label(label)).halign(Align::Min));
          let selected = options.iter().find(|(key, _)| *key == value.as_str()).map(|(_, text)| text.as_str()).unwrap_or(value.as_str()).to_owned();
-         solidcraft_ui_kit::dropdown_menu(ui, id, &selected, |ui| {
+         let response = solidcraft_ui_kit::dropdown_menu(ui, id, &selected, |ui| {
              for (key, text) in options {
 diff --git a/crates/chrome/src/selection_filters.rs b/crates/chrome/src/selection_filters.rs
-index 970d2cb..6f45e81 100644
+index 970d2cbe..6f45e818 100644
 --- a/crates/chrome/src/selection_filters.rs
 +++ b/crates/chrome/src/selection_filters.rs
 @@ -20,7 +20,7 @@ fn checkbox(ui: &mut Ui, checked: &mut bool, mixed: bool, label: &str, accessibl
@@ -54,7 +54,7 @@ index 970d2cb..6f45e81 100644
              for row in filters.iter_mut().filter(|row| row.enabled) {
                  row.checked = reset || all;
 diff --git a/crates/chrome/src/workspace.rs b/crates/chrome/src/workspace.rs
-index 300e794..f69758c 100644
+index 50ed0a4a..4bdb0016 100644
 --- a/crates/chrome/src/workspace.rs
 +++ b/crates/chrome/src/workspace.rs
 @@ -484,17 +484,18 @@ pub fn ribbon_with_controls(

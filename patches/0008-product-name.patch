@@ -5,9 +5,11 @@
 # Identifiers, storage keys, licence texts, file headers and the engine's other messages (which only the model reads, through the plugin's
 # wording) are not touched.
 
+diff --git a/crates/app/src/assistant.rs b/crates/app/src/assistant.rs
+index a9d2af93..8eeebe0b 100644
 --- a/crates/app/src/assistant.rs
 +++ b/crates/app/src/assistant.rs
-@@ -754,7 +754,7 @@
+@@ -754,7 +754,7 @@ impl Assistant {
                                  ui.label(dim(format!("{}: sign in from a terminal, then Retry.", method.name)));
                              }
                              craft_agents::acp::AuthKind::EnvVar { vars } => {
@@ -16,9 +18,11 @@
                              }
                          }
                      }
+diff --git a/crates/app/src/assistant/settings.rs b/crates/app/src/assistant/settings.rs
+index 7a7172f2..c5824c58 100644
 --- a/crates/app/src/assistant/settings.rs
 +++ b/crates/app/src/assistant/settings.rs
-@@ -147,8 +147,8 @@
+@@ -147,8 +147,8 @@ impl Assistant {
                  }
              });
              let mut automatic = self.settings.agents.auto_approve_bridge;
@@ -29,7 +33,7 @@
                       request in the agent's own words, which shows that the call comes from it, at the cost of a \
                       second question for commands the mode asks about.",
              );
-@@ -424,7 +424,7 @@
+@@ -424,7 +424,7 @@ impl Assistant {
                  ui.label(dim("A program that speaks the Agent Client Protocol, with its arguments. It runs without a shell."));
              } else {
                  ui.label(dim(
@@ -38,7 +42,7 @@
                  ));
                  if form.key_stored {
                      pcbcraft_chrome::controls::checkbox(ui, &mut form.forget_key, "Remove the stored key");
-@@ -542,7 +542,7 @@
+@@ -542,7 +542,7 @@ mod tests {
              assistant,
          );
          h.run();
@@ -47,9 +51,11 @@
              let at = h.get_by_label(label).rect().center();
              pcbcraft_chrome::automation::mark_synthetic_input(&h.ctx, true);
              h.input_mut().events.extend([
+diff --git a/crates/app/src/board_setup/profile_io.rs b/crates/app/src/board_setup/profile_io.rs
+index 62ad19b9..8b2436af 100644
 --- a/crates/app/src/board_setup/profile_io.rs
 +++ b/crates/app/src/board_setup/profile_io.rs
-@@ -108,7 +108,7 @@
+@@ -108,7 +108,7 @@ fn native(save: Option<(String, Vec<u8>)>) -> Result<Outcome, String> {
          let Some(path) = rfd::FileDialog::new()
              .set_title("Export setup profile to a new file")
              .set_file_name(name)
@@ -58,7 +64,7 @@
              .save_file()
          else {
              return Ok(Outcome::Cancelled);
-@@ -116,7 +116,7 @@
+@@ -116,7 +116,7 @@ fn native(save: Option<(String, Vec<u8>)>) -> Result<Outcome, String> {
          publish(&path, &bytes)?;
          Ok(Outcome::Exported)
      } else {
@@ -67,9 +73,11 @@
              return Ok(Outcome::Cancelled);
          };
          read(&path).map(|profile| Outcome::Imported(Box::new(profile)))
+diff --git a/crates/app/src/clipboard/tests.rs b/crates/app/src/clipboard/tests.rs
+index ece12e57..c6492bc1 100644
 --- a/crates/app/src/clipboard/tests.rs
 +++ b/crates/app/src/clipboard/tests.rs
-@@ -113,7 +113,7 @@
+@@ -113,7 +113,7 @@ fn invalid_clipboard_text_is_rejected_without_a_partial_edit() {
      let before = h.state().session.snapshot().unwrap();
      h.event(Event::Paste("{invalid native clipboard JSON}".into()));
      h.run();
@@ -78,9 +86,11 @@
      assert!(!h.state().views.active.schematic.clipboard.active());
      assert!(Arc::ptr_eq(&before, &h.state().session.snapshot().unwrap()));
  }
+diff --git a/crates/app/src/editor_windows.rs b/crates/app/src/editor_windows.rs
+index fa4aca97..d63f0c51 100644
 --- a/crates/app/src/editor_windows.rs
 +++ b/crates/app/src/editor_windows.rs
-@@ -29,7 +29,7 @@
+@@ -29,7 +29,7 @@ pub(super) struct EditorWindows {
  }
  
  /// The application name in native window titles, shown alone or after the window's document.
@@ -89,9 +99,11 @@
  
  /// Give a native editor viewport the application's integrated title bar.
  pub fn desktop_window_chrome(viewport: egui::ViewportBuilder) -> egui::ViewportBuilder {
+diff --git a/crates/app/src/home.rs b/crates/app/src/home.rs
+index fdc90534..a7240036 100644
 --- a/crates/app/src/home.rs
 +++ b/crates/app/src/home.rs
-@@ -72,7 +72,7 @@
+@@ -72,7 +72,7 @@ impl PcbApp {
          rows.push(("home:close_project", "Close Project", String::new(), self.can_close_document(), Some(Action::CloseProject)));
          let first_app = rows.len();
          rows.push(("home:preferences", "Preferences", ui.ctx().format_shortcut(&COMMAND_COMMA), true, Some(Action::Preferences)));
@@ -100,9 +112,11 @@
          #[cfg(not(target_arch = "wasm32"))]
          rows.push(("home:connect", "Connect AI assistants…", String::new(), true, Some(Action::Connect)));
          for (index, (id, label, shortcut, enabled, picked)) in rows.into_iter().enumerate() {
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 18b1e1ca..d80768d7 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -161,7 +161,7 @@
+@@ -172,7 +172,7 @@ const IN_BROWSER: bool = cfg!(target_arch = "wasm32");
  /// Connect AI assistants is desktop only: the browser can't host a local connection.
  fn help_menu(ui: &mut Ui) -> Option<Help> {
      let mut pick = None;
@@ -111,10 +125,10 @@
          pick = Some(Help::About);
      }
      if MenuItem::new("Keyboard Shortcuts").icon(MenuIcon::Keyboard).show(ui) {
-@@ -2663,8 +2663,8 @@
-             }
+@@ -2840,8 +2840,8 @@ impl PcbApp {
              Dialog::About => {
                  let mut close = false;
+                 let mut reporting = false;
 -                let closing = shell::dialog(ctx, "about_dialog", "About PCBCraft", |ui| {
 -                    ui.label(format!("PCBCraft {}", display_version()));
 +                let closing = shell::dialog(ctx, "about_dialog", "About PCBZ", |ui| {
@@ -122,9 +136,11 @@
                      ui.label("Electronics design for people and AI agents working together on the same board.");
                      ui.label(dim("MIT OR Apache-2.0. Third-party notices are in ATTRIBUTION.md."));
                      workspace::ribbon_licenses(ui);
+diff --git a/crates/app/src/library_editors/io.rs b/crates/app/src/library_editors/io.rs
+index f2c9ee25..0b157d44 100644
 --- a/crates/app/src/library_editors/io.rs
 +++ b/crates/app/src/library_editors/io.rs
-@@ -85,7 +85,7 @@
+@@ -85,7 +85,7 @@ impl Files {
          std::thread::Builder::new()
              .name("library-bundle".into())
              .spawn(move || {
@@ -133,7 +149,7 @@
                  finish(match dialog.set_file_name(&export.file_name).save_file() {
                      Some(path) => publish(&path, &export.bytes).map(|()| Outcome::Exported(export.report)),
                      None => Ok(Outcome::Cancelled),
-@@ -139,7 +139,7 @@
+@@ -139,7 +139,7 @@ fn publish(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
  #[cfg(not(target_arch = "wasm32"))]
  fn native(save: Option<(u64, Arc<Item>, bool)>) -> Result<Outcome, String> {
      match save {
@@ -142,20 +158,24 @@
              Some(path) => read(&path).map(|item| Outcome::Opened(Box::new(item))),
              None => Ok(Outcome::Cancelled),
          },
+diff --git a/crates/app/src/manufacturing.rs b/crates/app/src/manufacturing.rs
+index 81dbf981..486c2afc 100644
 --- a/crates/app/src/manufacturing.rs
 +++ b/crates/app/src/manufacturing.rs
-@@ -178,7 +178,7 @@
+@@ -186,7 +186,7 @@ impl PcbApp {
          let docked = self.views.host == self.views.main;
          let ready = !self.manufacturing_files.busy();
          let latest = self.fabrication_exports.latest(&self.session).map(std::path::Path::to_owned);
--        let mut open = vec![tool(ToolIcon::Shared("folder"), "Open ZIP", "Open a PCBcraft fabrication ZIP", ready)];
-+        let mut open = vec![tool(ToolIcon::Shared("folder"), "Open ZIP", "Open a PCBZ fabrication ZIP", ready)];
+-        let mut open = vec![setup, tool(ToolIcon::Shared("folder"), "Open ZIP", "Open a PCBcraft fabrication ZIP", ready)];
++        let mut open = vec![setup, tool(ToolIcon::Shared("folder"), "Open ZIP", "Open a PCBZ fabrication ZIP", ready)];
          if latest.is_some() {
              open.push(tool(ToolIcon::Outputs, "Last export", "Open the last saved fabrication ZIP", ready));
          }
+diff --git a/crates/app/src/manufacturing/pane.rs b/crates/app/src/manufacturing/pane.rs
+index 27e19eac..7d882d6e 100644
 --- a/crates/app/src/manufacturing/pane.rs
 +++ b/crates/app/src/manufacturing/pane.rs
-@@ -16,7 +16,7 @@
+@@ -16,7 +16,7 @@ impl PcbApp {
          let reading = self.manufacturing_files.reading(id, &state.binding);
          let Some(opened) = state.opened.as_ref() else {
              ui.painter().rect_filled(ui.max_rect(), 0, tokens.board_canvas);
@@ -164,18 +184,20 @@
              ui.centered_and_justified(|ui| {
                  ui.add(egui::Label::new(RichText::new(label).color(tokens.board_ink)).wrap());
              });
-@@ -40,7 +40,7 @@
+@@ -40,7 +40,7 @@ impl PcbApp {
                  egui::Frame::new().inner_margin(tokens.space_8).show(ui, |ui| {
                      egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                          ui.add(egui::Label::new(RichText::new(&opened.name).strong()).truncate()).on_hover_text(&opened.name);
 -                        ui.label(format!("PCBcraft {} · SHA-256 verified", opened.package.generator_version));
 +                        ui.label(format!("PCBZ {} · SHA-256 verified", opened.package.generator_version));
-                         ui.label("Source revision unavailable");
-                         if reading {
-                             ui.label("Opening fabrication ZIP…");
+                         if opened.package.selected_outputs {
+                             ui.label("Selected outputs");
+                         }
+diff --git a/crates/app/src/native_sources.rs b/crates/app/src/native_sources.rs
+index 5c5f19e5..47786c27 100644
 --- a/crates/app/src/native_sources.rs
 +++ b/crates/app/src/native_sources.rs
-@@ -157,7 +157,7 @@
+@@ -172,7 +172,7 @@ impl Sources {
              .name("pcbcraft-library-picker".into())
              .spawn(move || {
                  let result = rfd::FileDialog::new()
@@ -183,8 +205,8 @@
 +                    .set_title("Native PCBZ library folder")
                      .pick_folder()
                      .map(|path| {
-                         let locator = path.to_str().ok_or("Library folder path is not valid UTF-8")?.to_owned();
-@@ -195,7 +195,7 @@
+                         if let Some(name) = path.file_name().map(|name| name.to_string_lossy().into_owned()) {
+@@ -213,7 +213,7 @@ impl Sources {
              .spawn(move || {
                  use std::io::Read;
                  let result = rfd::FileDialog::new()
@@ -193,9 +215,11 @@
                      .pick_file()
                      .map(|path| {
                          let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+diff --git a/crates/app/src/preferences.rs b/crates/app/src/preferences.rs
+index 14b0ab58..48982e26 100644
 --- a/crates/app/src/preferences.rs
 +++ b/crates/app/src/preferences.rs
-@@ -561,7 +561,7 @@
+@@ -588,7 +588,7 @@ const INTERVAL_CHOICES: [(u8, &str); 4] = [(0, "Off"), (1, "1 min"), (5, "5 min"
  /// Recovery snapshots of unsaved work, and the opt-in timed save to the project folder.
  #[cfg(not(target_arch = "wasm32"))]
  fn saving(ui: &mut Ui, data: &mut PageData<'_>) {
@@ -204,7 +228,7 @@
      let effective = (data.preferences.autosave_minutes, data.preferences.save_to_project_minutes);
      let mut draft = data.saving.unwrap_or(effective);
      settings::section(ui, "Recovery", |ui| {
-@@ -615,7 +615,7 @@
+@@ -642,7 +642,7 @@ fn paper_color(ui: &mut Ui, name: &str, saved: &mut Option<[u8; 3]>, theme_color
  /// Theme, scale, panel style, grid display, schematic paper/canvas colours and units.
  /// The PCB style reflects effective visibility; choosing dots or lines restores a hidden grid.
  fn appearance(ui: &mut Ui, data: &mut PageData<'_>) {
@@ -213,7 +237,7 @@
      let preferences = &mut *data.preferences;
      settings::section(ui, "Theme", |ui| {
          settings::row(ui, "Theme", |ui| {
-@@ -802,7 +802,7 @@
+@@ -836,7 +836,7 @@ fn ai_page(ui: &mut Ui, data: &mut PageData<'_>) {
  
  /// The keys PCBCraft answers to, grouped as in the menus. Read-only for now.
  fn shortcuts_page(ui: &mut Ui, data: &mut PageData<'_>) {
@@ -222,9 +246,11 @@
      let mut sections: Vec<&str> = Vec::new();
      for (section, _, _) in data.shortcuts {
          if !sections.contains(section) {
+diff --git a/crates/app/src/project_files/abandon.rs b/crates/app/src/project_files/abandon.rs
+index 63c14fcf..60420135 100644
 --- a/crates/app/src/project_files/abandon.rs
 +++ b/crates/app/src/project_files/abandon.rs
-@@ -35,14 +35,14 @@
+@@ -35,14 +35,14 @@ impl ProjectFiles {
              }
              Some(job) if job.operation != "open" => {
                  return Err(
@@ -241,9 +267,11 @@
          }
          let Job { receiver, operation, destination, .. } = self.job.take().ok_or("No file operation is running.")?;
          self.stalled.push(receiver);
+diff --git a/crates/app/src/project_files/native.rs b/crates/app/src/project_files/native.rs
+index 832bf69f..626ae4d9 100644
 --- a/crates/app/src/project_files/native.rs
 +++ b/crates/app/src/project_files/native.rs
-@@ -84,7 +84,7 @@
+@@ -84,7 +84,7 @@ fn snapshot_needs_layout_upgrade(snapshot: &Project) -> bool {
  
  /// Pick and fully validate a project before making it available to the editor.
  pub(super) fn open(pick_folder: bool) -> Result<Outcome, String> {
@@ -252,7 +280,7 @@
      let Some(path) = (if pick_folder { dialog.pick_folder() } else { dialog.pick_file() }) else {
          return Ok(Outcome::Cancelled);
      };
-@@ -194,7 +194,7 @@
+@@ -194,7 +194,7 @@ pub(super) fn save(snapshot: Arc<Project>, previous: Option<(Arc<Project>, Targe
      let path = match format {
          SaveFormat::Folder => dialog.set_title("Create project folder").set_file_name(suggestion).save_file(),
          SaveFormat::Archive | SaveFormat::ArchiveFolder { .. } => {
@@ -261,9 +289,11 @@
          }
      };
      let Some(path) = path else {
+diff --git a/crates/app/src/properties/fields.rs b/crates/app/src/properties/fields.rs
+index ca85d5b4..82604f5b 100644
 --- a/crates/app/src/properties/fields.rs
 +++ b/crates/app/src/properties/fields.rs
-@@ -244,7 +244,7 @@
+@@ -244,7 +244,7 @@ impl Edit {
          pcbcraft_chrome::controls::checkbox(ui, &mut a.exclude_from_board, "Exclude from board");
          pcbcraft_chrome::controls::checkbox(ui, &mut a.exclude_from_simulation, "Exclude from simulation");
          pcbcraft_chrome::controls::checkbox(ui, &mut a.exclude_from_position_files, "Exclude from pick-and-place files")
@@ -272,9 +302,11 @@
      }
  }
  
+diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
+index aa61ee43..181f7a82 100644
 --- a/crates/app/src/tests.rs
 +++ b/crates/app/src/tests.rs
-@@ -364,7 +364,7 @@
+@@ -382,7 +382,7 @@ fn app_bar_brand_aligns_with_the_controls() {
      let harness = harness();
      let center = |label| harness.get_by_label(label).rect().center().y;
      let file = center("File");
@@ -283,7 +315,7 @@
      assert!((center("Save Project") - file).abs() <= 1.0);
      assert!((center("Preferences") - file).abs() <= 1.0);
  }
-@@ -673,7 +673,7 @@
+@@ -683,7 +683,7 @@ fn narrow_bars_reach_help_rows_from_home() {
      harness.run();
      assert!(harness.query_by_label("Help").is_none());
      open_home(&mut harness);
@@ -292,7 +324,7 @@
      click(&mut harness, "Connect AI assistants…");
      assert!(matches!(harness.state().dialog, Dialog::LocalMcp { .. }));
  }
-@@ -771,9 +771,9 @@
+@@ -775,9 +775,9 @@ fn narrow_app_bar_keeps_the_unsaved_marker() {
      assert!(marker.right() <= preferences.left(), "{marker:?} overlaps {preferences:?}");
      assert!(preferences.right() <= width, "{preferences:?} extends past the window");
      // About moves from the narrow bar to the Home rail, which keeps it inside the window.
@@ -304,7 +336,7 @@
      harness.key_press(Key::Escape);
      harness.run();
  
-@@ -882,7 +882,7 @@
+@@ -886,7 +886,7 @@ fn preferences_change_the_palette_and_the_scale_and_the_about_box_opens() {
      click(&mut harness, "OK");
      assert!(matches!(harness.state().dialog, Dialog::None));
      assert_eq!(harness.state().preferences().scale_percent, 125);
@@ -313,9 +345,11 @@
      harness.get_by_label("Close").click();
      harness.run();
      assert!(harness.query_by_label("Close").is_none());
+diff --git a/crates/app/src/tests/app_bar_utilities.rs b/crates/app/src/tests/app_bar_utilities.rs
+index d8f0d338..4a5480a3 100644
 --- a/crates/app/src/tests/app_bar_utilities.rs
 +++ b/crates/app/src/tests/app_bar_utilities.rs
-@@ -72,7 +72,7 @@
+@@ -72,7 +72,7 @@ fn library_workspace_utilities_open_the_assistant_preferences_and_help() {
          h.state_mut().dialog = Dialog::None;
          h.run();
  
@@ -324,9 +358,11 @@
          assert!(matches!(h.state().dialog, Dialog::About), "{workspace}");
          h.state_mut().dialog = Dialog::None;
          h.run();
+diff --git a/crates/app/src/tests/detached_editors.rs b/crates/app/src/tests/detached_editors.rs
+index 698ac219..b0e8eb3f 100644
 --- a/crates/app/src/tests/detached_editors.rs
 +++ b/crates/app/src/tests/detached_editors.rs
-@@ -2113,9 +2113,9 @@
+@@ -2338,9 +2338,9 @@ fn main_window_title_names_its_document_like_a_detached_window() {
      focus_host(&mut h, &peers, HostId::ROOT);
      let document = h.state().view_title(h.state().views.hosts[&HostId::ROOT].focused);
      assert!(document.starts_with(&h.state().session.project().unwrap().name), "{document}");
@@ -338,9 +374,11 @@
      assert!(h.state().home);
      let back = format!("Back to {}", h.state().session.project().unwrap().name);
      h.get_by_label(&back).click();
+diff --git a/crates/app/src/unsaved.rs b/crates/app/src/unsaved.rs
+index ea696a42..29d20d9a 100644
 --- a/crates/app/src/unsaved.rs
 +++ b/crates/app/src/unsaved.rs
-@@ -103,7 +103,7 @@
+@@ -103,7 +103,7 @@ impl PcbApp {
          }
          if self.files.busy() {
              self.waiting = Some(Waiting::ToDecide(Then::Close));
@@ -349,9 +387,11 @@
          } else if self.files.dirty(&self.session) {
              ctx.send_viewport_cmd_to(crate::editor_windows::viewport(self.views.main), ViewportCommand::Focus);
              self.dialog = Dialog::SaveChanges(Then::Close);
+diff --git a/crates/app/src/window_commands.rs b/crates/app/src/window_commands.rs
+index 61d5f978..5fad21f4 100644
 --- a/crates/app/src/window_commands.rs
 +++ b/crates/app/src/window_commands.rs
-@@ -510,7 +510,7 @@
+@@ -515,7 +515,7 @@ mod live {
          WindowCommand {
              id: "app.open_fabrication_package",
              title: "Open Fabrication Package",
@@ -360,7 +400,7 @@
              params: &[VIEW, Param { name: "path", summary: "Absolute path of the fabrication ZIP", required: true, kind: Kind::Path }],
          },
          WindowCommand {
-@@ -1344,7 +1344,7 @@
+@@ -1377,7 +1377,7 @@ mod live {
          WindowCommand {
              id: "file.abandon",
              title: "Stop waiting",
@@ -369,9 +409,11 @@
              params: &[Param {
                  name: "operation",
                  summary: "The file.operation.id inspect_editor reported for the stalled open; a different running job is left alone",
+diff --git a/crates/chrome/src/shell.rs b/crates/chrome/src/shell.rs
+index 2ed1542d..d5791564 100644
 --- a/crates/chrome/src/shell.rs
 +++ b/crates/chrome/src/shell.rs
-@@ -125,7 +125,7 @@
+@@ -125,7 +125,7 @@ fn brand(ui: &mut Ui, t: Tokens, show_name: bool) -> egui::Rect {
      }
      ui.add_space(t.space_3);
      let font = fonts::interface_heading(ui, t.font_button);
@@ -380,9 +422,11 @@
      ui.add_space(t.space_4);
      rect.union(name)
  }
+diff --git a/crates/engine/src/board/clipboard.rs b/crates/engine/src/board/clipboard.rs
+index 8a8c20df..e93eb0e2 100644
 --- a/crates/engine/src/board/clipboard.rs
 +++ b/crates/engine/src/board/clipboard.rs
-@@ -455,7 +455,7 @@
+@@ -455,7 +455,7 @@ impl BoardFragment {
              return Err(invalid("clipboard exceeds the 8 MiB limit"));
          }
          let envelope: Envelope =
@@ -391,9 +435,11 @@
          if envelope.footprints.iter().any(|footprint| footprint.locked) {
              return Err(invalid("footprint locks are not supported by the board clipboard format"));
          }
+diff --git a/crates/engine/src/board/fabrication/review.rs b/crates/engine/src/board/fabrication/review.rs
+index 7265ed57..9db4415f 100644
 --- a/crates/engine/src/board/fabrication/review.rs
 +++ b/crates/engine/src/board/fabrication/review.rs
-@@ -181,7 +181,7 @@
+@@ -183,7 +183,7 @@ impl Package {
                  members.push((name, content));
              }
          }
@@ -402,20 +448,24 @@
          if manifest.files.len() != members.len() || members.is_empty() {
              return Err("Fabrication manifest and ZIP member lists differ.".into());
          }
+diff --git a/crates/engine/src/board/fabrication/review/gerber.rs b/crates/engine/src/board/fabrication/review/gerber.rs
+index 0d741838..9ac37c1e 100644
 --- a/crates/engine/src/board/fabrication/review/gerber.rs
 +++ b/crates/engine/src/board/fabrication/review/gerber.rs
-@@ -71,7 +71,7 @@
+@@ -81,7 +81,7 @@ pub(super) fn read(text: &str, budget: &mut usize) -> Result<(Layer, CoordinateF
      let frame = plot.frame.ok_or("Gerber coordinate frame is missing")?;
      let is_mask = matches!(role, LayerRole::TopMask | LayerRole::BottomMask);
-     if lines.next().is_some() || plot.region.is_some() || !plot.ready() || plot.polarity != Some(!is_mask) {
+     if lines.next().is_some() || plot.region.is_some() || plot.pour.is_some() || !plot.ready() || plot.polarity != Some(!is_mask) {
 -        return Err("Incomplete or unsupported PCBcraft Gerber plot".into());
 +        return Err("Incomplete or unsupported PCBZ Gerber plot".into());
      }
      Ok((Layer { name: String::new(), role, marks: plot.marks, tools: Vec::new() }, frame))
  }
+diff --git a/crates/engine/src/board/lock_storage_tests.rs b/crates/engine/src/board/lock_storage_tests.rs
+index 2176b853..b98a680d 100644
 --- a/crates/engine/src/board/lock_storage_tests.rs
 +++ b/crates/engine/src/board/lock_storage_tests.rs
-@@ -768,7 +768,7 @@
+@@ -768,7 +768,7 @@ fn clipboard_refuses_active_footprint_locks_without_changing_unlocked_fragments(
          envelope["footprints"][1]["locked"] = malformed;
          let error = BoardFragment::from_text(&serde_json::to_string(&envelope).unwrap()).unwrap_err();
          assert!(matches!(&error, crate::CommandError::InvalidParams(_)), "{error}");
@@ -424,9 +474,11 @@
      }
  }
  
+diff --git a/crates/engine/src/clipboard.rs b/crates/engine/src/clipboard.rs
+index 8da2cb20..ce7ad6b5 100644
 --- a/crates/engine/src/clipboard.rs
 +++ b/crates/engine/src/clipboard.rs
-@@ -244,7 +244,7 @@
+@@ -260,7 +260,7 @@ impl Fragment {
              return Err(invalid("clipboard exceeds the 8 MiB limit"));
          }
          let envelope: Envelope =
@@ -435,9 +487,11 @@
          let lock_capable =
              matches!(envelope.format.as_str(), DESIGNATOR_LOCK_FORMAT | NPTH_FORMAT | SLOT_FORMAT | RATED_PART_FORMAT | RATED_SLOT_FORMAT);
          if !(lock_capable || matches!(envelope.format.as_str(), FORMAT | HIERARCHY_FORMAT))
+diff --git a/crates/engine/src/part_authoring.rs b/crates/engine/src/part_authoring.rs
+index 2fe828ff..ced8ba8e 100644
 --- a/crates/engine/src/part_authoring.rs
 +++ b/crates/engine/src/part_authoring.rs
-@@ -160,7 +160,7 @@
+@@ -160,7 +160,7 @@ fn new_identity() -> Result<uuid::Uuid, String> {
  }
  /// New authored records carry original provenance rather than an invented provider address.
  fn original_source() -> Source {

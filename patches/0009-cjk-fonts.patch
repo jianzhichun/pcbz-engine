@@ -3,7 +3,7 @@
 # font that has the Han characters (Microsoft YaHei, PingFang, Noto CJK, WenQuanYi, ...) goes in behind Plex in every family.
 
 diff --git a/crates/chrome/src/fonts.rs b/crates/chrome/src/fonts.rs
-index 3b03ed0..1ca503a 100644
+index 3b03ed07..1ca503a6 100644
 --- a/crates/chrome/src/fonts.rs
 +++ b/crates/chrome/src/fonts.rs
 @@ -17,10 +17,20 @@ pub fn install(ctx: &egui::Context) {

@@ -1,8 +1,10 @@
 # PCBZ patch 0029: localize user-visible text introduced by the upstream follow-up.
 # Keep report navigation, save-lock lifetime, deferred-edit authority and all upstream behavior; add named English fallbacks and Chinese translations.
+diff --git a/crates/app/src/board_update.rs b/crates/app/src/board_update.rs
+index aeec3e54..980fb0c0 100644
 --- a/crates/app/src/board_update.rs
 +++ b/crates/app/src/board_update.rs
-@@ -555,7 +555,7 @@
+@@ -555,7 +555,7 @@ fn report_entries(preview: &BoardUpdatePreview<'_>) -> Vec<ReportRow> {
          }
      }
      if rows.is_empty() {
@@ -11,9 +13,42 @@
      }
      rows
  }
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 200ab90b..b4aeaecf 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -231,7 +231,7 @@ struct Utilities {
+ /// Include the abbreviated checkout revision in the version shown by nightly packages.
+ fn display_version() -> String {
+     match option_env!("PCBCRAFT_NIGHTLY_REVISION") {
+-        Some(revision) if !revision.is_empty() => format!("{VERSION} nightly ({revision})"),
++        Some(revision) if !revision.is_empty() => pcbcraft_chrome::i18n::format("dynamic.version_nightly_bd3a51a", &[("version", VERSION), ("revision", revision)]),
+         _ => VERSION.to_owned(),
+     }
+ }
+@@ -2825,7 +2825,7 @@ impl PcbApp {
+                     let mut archive = false;
+                     let mut cancel = false;
+                     let closing = shell::dialog(ctx, "archive_folder", "Archive Project Folder", |ui| {
+-                        ui.label("Save the current edits to a compressed .pc and switch to that archive.");
++                        ui.label(pcbcraft_chrome::i18n::tr_label("Save the current edits to a compressed .pc and switch to that archive."));
+                         ui.label(source.display().to_string());
+                         pcbcraft_chrome::controls::checkbox(ui, &mut trash_source, "Move original folder to Trash");
+                         ui.horizontal(|ui| {
+@@ -2884,7 +2884,7 @@ impl PcbApp {
+                 let mut close = false;
+                 let mut reporting = false;
+                 let closing = shell::dialog(ctx, "about_dialog", "About PCBZ", |ui| {
+-                    ui.label(format!("PCBZ {}", display_version()));
++                    ui.label(pcbcraft_chrome::i18n::format("dynamic.product_version_6b32629", &[("version", &display_version())]));
+                     ui.label(pcbcraft_chrome::i18n::tr_label("Electronics design for people and AI agents working together on the same board."));
+                     ui.label(dim(pcbcraft_chrome::i18n::tr_label("MIT OR Apache-2.0. Third-party notices are in ATTRIBUTION.md.")));
+                     workspace::ribbon_licenses(ui);
+diff --git a/crates/app/src/library_workspace/adoption.rs b/crates/app/src/library_workspace/adoption.rs
+index 7fe9d7d3..8f9cc932 100644
 --- a/crates/app/src/library_workspace/adoption.rs
 +++ b/crates/app/src/library_workspace/adoption.rs
-@@ -86,20 +86,20 @@
+@@ -86,20 +86,20 @@ impl Review {
      /// Accumulate the chosen instance IDs, then require explicit review before Apply.
      fn show(&mut self, ui: &mut egui::Ui, app: &mut PcbApp) {
          if let Some(result) = &self.result {
@@ -38,7 +73,7 @@
          let mut count = 0;
          for entry in self.list["instances"].as_array().into_iter().flatten() {
              let supported = entry["items"]
-@@ -114,7 +114,7 @@
+@@ -114,7 +114,7 @@ impl Review {
              count += 1;
              let mut checked = self.selected.contains(id);
              let reference = entry["reference"].as_str().unwrap_or(id);
@@ -47,7 +82,7 @@
                  if checked {
                      self.selected.insert(id.to_owned());
                  } else {
-@@ -124,7 +124,7 @@
+@@ -124,7 +124,7 @@ impl Review {
              }
          }
          if count == 0 {
@@ -56,7 +91,7 @@
          }
          if controls::enabled_button(ui, !self.selected.is_empty(), "Preview selected updates").clicked() {
              let params = json!({"instances":self.selected,"expected_revision":self.list["revision"]});
-@@ -141,7 +141,7 @@
+@@ -141,7 +141,7 @@ impl Review {
          }
          let Some(preview) = &self.preview else { return };
          ui.separator();
@@ -65,7 +100,7 @@
          show_changes(ui, preview);
          if controls::button(ui, "Apply reviewed updates").clicked() {
              let params = json!({"instances":self.selected,"expected_revision":preview["revision"],"preview":preview["preview"]});
-@@ -170,14 +170,13 @@
+@@ -170,14 +170,13 @@ fn show_changes(ui: &mut egui::Ui, report: &Value) {
      for row in report["changes"].as_array().into_iter().flatten() {
          let text = |key: &str| row[key].as_str().unwrap_or_default();
          let pin = &row["to"];
@@ -87,38 +122,11 @@
          for field in row["fields"].as_array().into_iter().flatten() {
              let text = |key: &str| field[key].as_str().unwrap_or_default();
              ui.label(format!("{}: {} → {}", text("field"), text("before"), text("after")));
---- a/crates/app/src/lib.rs
-+++ b/crates/app/src/lib.rs
-@@ -220,7 +220,7 @@
- /// Include the abbreviated checkout revision in the version shown by nightly packages.
- fn display_version() -> String {
-     match option_env!("PCBCRAFT_NIGHTLY_REVISION") {
--        Some(revision) if !revision.is_empty() => format!("{VERSION} nightly ({revision})"),
-+        Some(revision) if !revision.is_empty() => pcbcraft_chrome::i18n::format("dynamic.version_nightly_bd3a51a", &[("version", VERSION), ("revision", revision)]),
-         _ => VERSION.to_owned(),
-     }
- }
-@@ -2654,7 +2654,7 @@
-                     let mut archive = false;
-                     let mut cancel = false;
-                     let closing = shell::dialog(ctx, "archive_folder", "Archive Project Folder", |ui| {
--                        ui.label("Save the current edits to a compressed .pc and switch to that archive.");
-+                        ui.label(pcbcraft_chrome::i18n::tr_label("Save the current edits to a compressed .pc and switch to that archive."));
-                         ui.label(source.display().to_string());
-                         pcbcraft_chrome::controls::checkbox(ui, &mut trash_source, "Move original folder to Trash");
-                         ui.horizontal(|ui| {
-@@ -2707,7 +2707,7 @@
-             Dialog::About => {
-                 let mut close = false;
-                 let closing = shell::dialog(ctx, "about_dialog", "About PCBZ", |ui| {
--                    ui.label(format!("PCBZ {}", display_version()));
-+                    ui.label(pcbcraft_chrome::i18n::format("dynamic.product_version_6b32629", &[("version", &display_version())]));
-                     ui.label(pcbcraft_chrome::i18n::tr_label("Electronics design for people and AI agents working together on the same board."));
-                     ui.label(dim(pcbcraft_chrome::i18n::tr_label("MIT OR Apache-2.0. Third-party notices are in ATTRIBUTION.md.")));
-                     workspace::ribbon_licenses(ui);
+diff --git a/crates/app/src/live_control.rs b/crates/app/src/live_control.rs
+index c8c982d0..a7966bd0 100644
 --- a/crates/app/src/live_control.rs
 +++ b/crates/app/src/live_control.rs
-@@ -633,12 +633,12 @@
+@@ -633,12 +633,12 @@ impl PcbApp {
          let command = request.body()["params"]["command"].as_str().unwrap_or_default().to_owned();
          if request.expired() {
              let subject = if command == APPLY_FOOTPRINT_REVISION { "Footprint revision" } else { "Copper edit" };
@@ -133,7 +141,7 @@
              return;
          }
          if let Some(reason) = (LiveEditor { app: self, ctx }).refusal(&command) {
-@@ -687,7 +687,7 @@
+@@ -687,7 +687,7 @@ impl PcbApp {
              self.remote_copper.queue.cancel();
              if let Some((request, _, _)) = self.remote_copper.request.take() {
                  let subject = edit_subject(request.body()["params"]["command"].as_str().unwrap_or_default());
@@ -142,7 +150,7 @@
              }
          }
          if let Some(completion) = self.remote_copper.queue.poll()
-@@ -697,7 +697,7 @@
+@@ -697,7 +697,7 @@ impl PcbApp {
              let command = request.body()["params"]["command"].as_str().unwrap_or_default();
              let refusal = (LiveEditor { app: self, ctx }).refusal(command);
              let subject = edit_subject(command);
@@ -151,7 +159,7 @@
              let result = if request.expired() {
                  Err(Failure::new(ErrorCode::Cancelled, obsolete_message()))
              } else if !completion.source.is_current(&self.session) {
-@@ -707,10 +707,10 @@
+@@ -707,10 +707,10 @@ impl PcbApp {
                  Err(Failure::new(ErrorCode::Unavailable, reason))
              } else {
                  completion.report.map_err(|message| snapshot_worker_failure(completion.schedule_failure, message)).and_then(|edit| {
@@ -164,9 +172,11 @@
                      }
                      let (revision, report) = edit.commit(&mut self.session)?;
                      Ok(if let Some(report) = report {
+diff --git a/crates/app/src/net_class_editor.rs b/crates/app/src/net_class_editor.rs
+index 3239eff1..3a14c064 100644
 --- a/crates/app/src/net_class_editor.rs
 +++ b/crates/app/src/net_class_editor.rs
-@@ -220,7 +220,7 @@
+@@ -220,7 +220,7 @@ impl Edit {
              if let Some(id) = row["id"].as_str().and_then(|id| Uuid::parse_str(id).ok()) {
                  let address = json!({"project":project.id(),"scope":scope,"net":id});
                  owners.push(Owner {
@@ -175,7 +185,7 @@
                      target: json!({"kind":"net","address":address}),
                      net: Some(id),
                      anchor: Some(row["anchor"].clone()),
-@@ -240,7 +240,7 @@
+@@ -240,7 +240,7 @@ impl Edit {
              let Some(id) = record["id"].as_str().and_then(|id| Uuid::parse_str(id).ok()) else { continue };
              let address = json!({"project":project.id(),"scope":scope,"net":id});
              owners.push(Owner {
@@ -184,7 +194,7 @@
                  target: json!({"kind":"net","address":address}),
                  net: Some(id),
                  anchor: None,
-@@ -249,7 +249,7 @@
+@@ -249,7 +249,7 @@ impl Edit {
          }
          for class in &project.net_classes().definitions {
              let target = json!({"kind":"net_class","project":project.id(),"class":class.id});
@@ -193,7 +203,7 @@
          }
          let selected_target = selected.as_ref().ok().and_then(|selected| selected.as_ref());
          let net_index = match selected.as_ref().ok().and_then(Option::as_ref) {
-@@ -608,7 +608,7 @@
+@@ -608,7 +608,7 @@ fn voltage_page(ui: &mut egui::Ui, edit: &mut Edit, dirty: bool, pick_owner: &mu
      });
      let discard = ui.add_enabled_ui(dirty, |ui| controls::button(ui, "Revert working voltage changes")).inner.clicked();
      let Some(draft) = &mut edit.voltage else {
@@ -202,7 +212,7 @@
          return discard;
      };
      let own_net = edit.owners.get(draft.owner).and_then(|owner| owner.net);
-@@ -650,7 +650,7 @@
+@@ -650,7 +650,7 @@ fn voltage_page(ui: &mut egui::Ui, edit: &mut Edit, dirty: bool, pick_owner: &mu
                      .references
                      .iter()
                      .find(|(id, _)| *id == net)
@@ -211,7 +221,7 @@
              };
              properties::field(ui, "Reference", |ui| {
                  controls::Choice::from_id_salt("voltage_reference")
-@@ -677,10 +677,10 @@
+@@ -677,10 +677,10 @@ fn voltage_page(ui: &mut egui::Ui, edit: &mut Edit, dirty: bool, pick_owner: &mu
              Some("authored_on_net_class") => "Entered on this class",
              _ => "Not declared",
          };
@@ -224,7 +234,7 @@
              let reasons: Vec<_> = requirement["reasons"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
              if reasons.is_empty() {
                  properties::field(ui, "Review", |ui| ui.label("Current").accessible_name("Review: Current"));
-@@ -690,15 +690,15 @@
+@@ -690,15 +690,15 @@ fn voltage_page(ui: &mut egui::Ui, edit: &mut Edit, dirty: bool, pick_owner: &mu
                      for reason in reasons {
                          ui.label(review_reason(reason));
                      }
@@ -243,9 +253,11 @@
          }
      });
      discard
+diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
+index a29849a4..6fc8545c 100644
 --- a/crates/app/src/project_files.rs
 +++ b/crates/app/src/project_files.rs
-@@ -600,7 +600,7 @@
+@@ -615,7 +615,7 @@ impl ProjectFiles {
                              "Project archived. Original folder moved to Trash.".to_owned()
                          }
                          Err(error) => {
@@ -254,10 +266,12 @@
                              finished.status = "failed";
                              finished.error = Some(notice.clone());
                              notice
+diff --git a/crates/app/src/render_workspace/native.rs b/crates/app/src/render_workspace/native.rs
+index 35f97d92..a81cf799 100644
 --- a/crates/app/src/render_workspace/native.rs
 +++ b/crates/app/src/render_workspace/native.rs
-@@ -221,7 +221,7 @@
-                 let _ = tx.send(result);
+@@ -313,7 +313,7 @@ impl Worker {
+                 let _ = tx.send((result, cache));
                  background.repaint();
              })
 -            .map_err(|error| format!("Could not start 3D rendering. {error}"))?;
@@ -265,9 +279,11 @@
          self.pending = Some(PreviewJob { request, receiver: rx, progress });
          Ok(true)
      }
+diff --git a/crates/app/src/render_workspace/raytrace.rs b/crates/app/src/render_workspace/raytrace.rs
+index 30bc9035..3b7eef34 100644
 --- a/crates/app/src/render_workspace/raytrace.rs
 +++ b/crates/app/src/render_workspace/raytrace.rs
-@@ -158,7 +158,7 @@
+@@ -163,7 +163,7 @@ impl Worker {
                  let _ = sender.send(result);
                  background.repaint();
              })
@@ -276,9 +292,11 @@
          self.pending = Some(Pending { request, cancel, receiver, progress });
          Ok(())
      }
+diff --git a/crates/app/src/sheet_split.rs b/crates/app/src/sheet_split.rs
+index c8cd63e6..feb55c75 100644
 --- a/crates/app/src/sheet_split.rs
 +++ b/crates/app/src/sheet_split.rs
-@@ -72,7 +72,16 @@
+@@ -72,7 +72,16 @@ impl Edit {
  
  /// "1 symbol", "3 wires": counts in the summary line.
  fn count(n: usize, one: &str, many: &str) -> String {
@@ -296,7 +314,7 @@
  }
  
  impl PcbApp {
-@@ -97,14 +106,14 @@
+@@ -97,14 +106,14 @@ impl PcbApp {
              return;
          }
          let mut number = project.sheets().len() + 1;
@@ -313,7 +331,7 @@
              preview: Ok(Plan::default()),
              previewed: None,
              error: None,
-@@ -139,7 +148,7 @@
+@@ -139,7 +148,7 @@ impl PcbApp {
          self.refresh_split_preview(&mut edit);
          let (mut submit, mut cancel) = (false, false);
          let closing = shell::dialog(ctx, "split_sheet_dialog", "Move to New Sheet", |ui| {
@@ -322,7 +340,7 @@
              let field = ui.add(egui::TextEdit::singleline(&mut edit.name).desired_width(f32::INFINITY)).labelled_by(label.id);
              if !edit.focused {
                  field.request_focus();
-@@ -148,7 +157,7 @@
+@@ -148,7 +157,7 @@ impl PcbApp {
              submit = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
              match &edit.preview {
                  Err(reason) if reason.is_empty() => {
@@ -331,7 +349,7 @@
                  }
                  Err(reason) => {
                      ui.label(shell::error(reason.as_str()));
-@@ -165,33 +174,33 @@
+@@ -165,33 +174,33 @@ impl PcbApp {
                      .map(|(n, one, many)| count(n, one, many))
                      .collect();
                      if !moved.is_empty() {
@@ -374,9 +392,11 @@
                      }
                  }
              }
+diff --git a/crates/app/src/tests/board_views.rs b/crates/app/src/tests/board_views.rs
+index c063dc75..bac6b983 100644
 --- a/crates/app/src/tests/board_views.rs
 +++ b/crates/app/src/tests/board_views.rs
-@@ -1460,7 +1460,7 @@
+@@ -1491,7 +1491,7 @@ fn a_right_press_on_a_floating_window_keeps_the_board_move() {
                  app.frame(ui);
                  if let Some(at) = shown.get() {
                      egui::Window::new("Overlay").fixed_pos(at).show(ui.ctx(), |ui| {
@@ -385,9 +405,11 @@
                      });
                  }
              },
+diff --git a/crates/app/src/tests/split_editors.rs b/crates/app/src/tests/split_editors.rs
+index 696fcb9f..72f3d2fd 100644
 --- a/crates/app/src/tests/split_editors.rs
 +++ b/crates/app/src/tests/split_editors.rs
-@@ -1211,7 +1211,7 @@
+@@ -1234,7 +1234,7 @@ fn a_floating_window_over_the_inactive_pane_keeps_its_wheel() {
              app.frame(ui);
              if app.views.is_split() {
                  egui::Window::new("Overlay").fixed_pos(egui::pos2(950.0, 380.0)).show(ui.ctx(), |ui| {
@@ -396,6 +418,8 @@
                  });
              }
          },
+diff --git a/crates/chrome/assets/shared-ui/en.json b/crates/chrome/assets/shared-ui/en.json
+index 2604ec03..1220224c 100644
 --- a/crates/chrome/assets/shared-ui/en.json
 +++ b/crates/chrome/assets/shared-ui/en.json
 @@ -492,5 +492,86 @@
@@ -486,104 +510,8 @@
 +  "Needs review": "Needs review",
 +  "Save working voltage": "Save working voltage"
  }
---- a/crates/chrome/assets/shared-ui/zh.json
-+++ b/crates/chrome/assets/shared-ui/zh.json
-@@ -1435,5 +1435,83 @@
-  "Technical details": "技术详情",
-  "Technical properties": "技术属性",
-  "Measurement conditions": "测量条件",
-- "fragment.invalid_library_documents": "库文档无效"
-+ "fragment.invalid_library_documents": "库文档无效",
-+  "dynamic.version_nightly_bd3a51a": "{version} 夜间版（{revision}）",
-+  "dynamic.product_version_6b32629": "PCBZ 版本 {version}",
-+  "dynamic.library_instance_8369914": "{reference}（{id}）",
-+  "dynamic.library_revision_change_5886b32": "{reference}：{library}/{id} r{from} → r{to}",
-+  "dynamic.net_owner_85ba683": "网络 · {label}",
-+  "dynamic.former_net_d49a877": "原网络 · {id}",
-+  "dynamic.class_owner_486aadc": "网络类 · {label}",
-+  "dynamic.retained_net_c5a33ac": "保留网络 · {id}",
-+  "dynamic.requirement_source_d989165": "要求来源：{source}",
-+  "dynamic.verification_status_2809103": "验证：{verification}",
-+  "dynamic.edit_request_expired_7379b35": "{subject}请求已过期或连接已断开",
-+  "dynamic.edit_already_preparing_d4ba81f": "{subject}正在准备；请完成后重试",
-+  "dynamic.edit_canceled_stale_2171a68": "{subject}已取消、连接断开或状态已过期",
-+  "dynamic.edit_canceled_changed_eea7ded": "{subject}已取消或工程已改变",
-+  "dynamic.edit_canceled_77816e2": "{subject}已取消",
-+  "dynamic.edit_expired_before_publication_e3d26df": "{subject}请求在发布前已过期或连接已断开",
-+  "dynamic.archive_saved_original_kept_26312cb": "归档已保存，原文件夹已保留。{error}",
-+  "dynamic.could_not_start_3d_c98d646": "无法启动 3D 渲染。{error}",
-+  "dynamic.could_not_start_ray_tracing_afcaa4b": "无法启动光线追踪。{error}",
-+  "dynamic.count_symbols_da5592c": "{n} 个符号",
-+  "dynamic.count_wires_a0c5a81": "{n} 条导线",
-+  "dynamic.count_junctions_1c727b0": "{n} 个连接点",
-+  "dynamic.count_net_labels_67a3887": "{n} 个网络标签",
-+  "dynamic.count_selected_wires_c92d011": "{n} 条所选导线",
-+  "dynamic.count_selected_no_connects_c93232c": "{n} 个所选不连接标记",
-+  "dynamic.count_items_a695f0f": "{n} 个{label}",
-+  "dynamic.sheet_name_ee4b554": "图纸 {number}",
-+  "dynamic.move_to_sheet_summary_c0338d8": "将 {items} 移到新图纸；原位置保留一个图纸符号。",
-+  "dynamic.staying_wires_5da1f6a": "{wires}保留在本图纸；只有端点随之移动时，导线才会移动。",
-+  "dynamic.staying_no_connects_04eb1a1": "{markers}保留在本图纸。",
-+  "dynamic.ports_count_6eb6a22": "端口（{count}）",
-+  "dynamic.port_summary_ed32bf9": "端口 {name} · {direction}{note}",
-+  "dynamic.split_part_retains_units_239c877": "{reference} 的其他单元保留在本图纸；其单元将位于不同图纸。",
-+  "This project has no PCB.": "此工程没有 PCB。",
-+  "Save the current edits to a compressed .pc and switch to that archive.": "将当前编辑保存为压缩的 .pc，并切换到该归档。",
-+  "Library revisions adopted": "已采用元件库修订",
-+  "Undo the later edits first to undo this adoption.": "要先撤销后续编辑，才能撤销此次采用。",
-+  "Undo adoption": "撤销采用",
-+  "Available library revisions": "可用的元件库修订",
-+  "Choose instances to review their non-geometric updates.": "选择实例以检查非几何更新。",
-+  "No supported updates from loaded sources.": "已加载的源中没有可支持的更新。",
-+  "Preview selected updates": "预览所选更新",
-+  "Review selected updates": "检查所选更新",
-+  "Apply reviewed updates": "应用已检查的更新",
-+  "No saved nets or classes": "没有已保存的网络或网络类",
-+  "The original declaration and reference are kept until you change them.": "在更改前，原声明和引用会保留。",
-+  "After checking it, choose Save working voltage to record the review.": "检查后，选择“保存工作电压”以记录本次复核。",
-+  "Unsaved working voltage": "工作电压尚未保存",
-+  "Entered on this net": "在此网络上输入",
-+  "Entered on this class": "在此网络类上输入",
-+  "Not declared": "未声明",
-+  "Unverified: no ERC, DRC or solver checks this value yet": "未验证：ERC、DRC 或求解器尚未检查此值",
-+  "Footprint revision": "封装修订",
-+  "Copper edit": "铜层编辑",
-+  "An edit": "一项编辑",
-+  "A copper edit": "一项铜层编辑",
-+  "Copper preparation": "铜层准备",
-+  "Type a name for the new sheet.": "输入新图纸的名称。",
-+  "No net crosses the new sheet's edge, so it needs no ports.": "没有网络跨越新图纸边缘，因此不需要端口。",
-+  "Connected by name, no port needed": "按名称连接，无需端口",
-+  " (generated name)": "（生成名称）",
-+  "Move to New Sheet": "移到新图纸",
-+  "Move to Sheet": "移到图纸",
-+  "PCB is up to date.": "PCB 已是最新。",
-+  "Overlay text": "覆盖层文本",
-+  "Choose net or class": "选择网络或网络类",
-+  "Declared on": "声明位置",
-+  "Revert working voltage changes": "还原工作电压更改",
-+  "No net or class selected": "未选择网络或网络类",
-+  "Requirement": "要求",
-+  "Declare working voltage": "声明工作电压",
-+  "Working voltage value": "工作电压值",
-+  "Voltage basis": "电压基准",
-+  "Voltage reference": "电压引用",
-+  "Checked": "检查状态",
-+  "Review": "复核",
-+  "Needs review": "需要复核",
-+  "Save working voltage": "保存工作电压"
- }
---- a/crates/chrome/src/render_workspace.rs
-+++ b/crates/chrome/src/render_workspace.rs
-@@ -41,7 +41,7 @@
-     crate::catalog::property_form_enabled(ctx, "browse_render_board", "Browse Boards", 360.0, "Open", can_open, |ui| {
-         egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-             if boards.is_empty() {
--                ui.label("This project has no PCB.");
-+                ui.label(crate::i18n::tr_label("This project has no PCB."));
-             }
-             for &(id, name) in boards {
-                 let row = TreeRow {
+diff --git a/crates/chrome/assets/shared-ui/he.json b/crates/chrome/assets/shared-ui/he.json
+index 1546b976..1f1da703 100644
 --- a/crates/chrome/assets/shared-ui/he.json
 +++ b/crates/chrome/assets/shared-ui/he.json
 @@ -102,5 +102,53 @@
@@ -641,3 +569,105 @@
 +  "Voltage reference": "הפניית מתח",
 +  "Working voltage value": "ערך מתח העבודה"
  }
+diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
+index 10689831..5f636ea1 100644
+--- a/crates/chrome/assets/shared-ui/zh.json
++++ b/crates/chrome/assets/shared-ui/zh.json
+@@ -1435,5 +1435,83 @@
+  "Choose method": "选择方法",
+  "Technical details": "技术详情",
+  "Technical properties": "技术属性",
+- "Measurement conditions": "测量条件"
++ "Measurement conditions": "测量条件",
++ "dynamic.version_nightly_bd3a51a": "{version} 夜间版（{revision}）",
++ "dynamic.product_version_6b32629": "PCBZ 版本 {version}",
++ "dynamic.library_instance_8369914": "{reference}（{id}）",
++ "dynamic.library_revision_change_5886b32": "{reference}：{library}/{id} r{from} → r{to}",
++ "dynamic.net_owner_85ba683": "网络 · {label}",
++ "dynamic.former_net_d49a877": "原网络 · {id}",
++ "dynamic.class_owner_486aadc": "网络类 · {label}",
++ "dynamic.retained_net_c5a33ac": "保留网络 · {id}",
++ "dynamic.requirement_source_d989165": "要求来源：{source}",
++ "dynamic.verification_status_2809103": "验证：{verification}",
++ "dynamic.edit_request_expired_7379b35": "{subject}请求已过期或连接已断开",
++ "dynamic.edit_already_preparing_d4ba81f": "{subject}正在准备；请完成后重试",
++ "dynamic.edit_canceled_stale_2171a68": "{subject}已取消、连接断开或状态已过期",
++ "dynamic.edit_canceled_changed_eea7ded": "{subject}已取消或工程已改变",
++ "dynamic.edit_canceled_77816e2": "{subject}已取消",
++ "dynamic.edit_expired_before_publication_e3d26df": "{subject}请求在发布前已过期或连接已断开",
++ "dynamic.archive_saved_original_kept_26312cb": "归档已保存，原文件夹已保留。{error}",
++ "dynamic.could_not_start_3d_c98d646": "无法启动 3D 渲染。{error}",
++ "dynamic.could_not_start_ray_tracing_afcaa4b": "无法启动光线追踪。{error}",
++ "dynamic.count_symbols_da5592c": "{n} 个符号",
++ "dynamic.count_wires_a0c5a81": "{n} 条导线",
++ "dynamic.count_junctions_1c727b0": "{n} 个连接点",
++ "dynamic.count_net_labels_67a3887": "{n} 个网络标签",
++ "dynamic.count_selected_wires_c92d011": "{n} 条所选导线",
++ "dynamic.count_selected_no_connects_c93232c": "{n} 个所选不连接标记",
++ "dynamic.count_items_a695f0f": "{n} 个{label}",
++ "dynamic.sheet_name_ee4b554": "图纸 {number}",
++ "dynamic.move_to_sheet_summary_c0338d8": "将 {items} 移到新图纸；原位置保留一个图纸符号。",
++ "dynamic.staying_wires_5da1f6a": "{wires}保留在本图纸；只有端点随之移动时，导线才会移动。",
++ "dynamic.staying_no_connects_04eb1a1": "{markers}保留在本图纸。",
++ "dynamic.ports_count_6eb6a22": "端口（{count}）",
++ "dynamic.port_summary_ed32bf9": "端口 {name} · {direction}{note}",
++ "dynamic.split_part_retains_units_239c877": "{reference} 的其他单元保留在本图纸；其单元将位于不同图纸。",
++ "This project has no PCB.": "此工程没有 PCB。",
++ "Save the current edits to a compressed .pc and switch to that archive.": "将当前编辑保存为压缩的 .pc，并切换到该归档。",
++ "Library revisions adopted": "已采用元件库修订",
++ "Undo the later edits first to undo this adoption.": "要先撤销后续编辑，才能撤销此次采用。",
++ "Undo adoption": "撤销采用",
++ "Available library revisions": "可用的元件库修订",
++ "Choose instances to review their non-geometric updates.": "选择实例以检查非几何更新。",
++ "No supported updates from loaded sources.": "已加载的源中没有可支持的更新。",
++ "Preview selected updates": "预览所选更新",
++ "Review selected updates": "检查所选更新",
++ "Apply reviewed updates": "应用已检查的更新",
++ "No saved nets or classes": "没有已保存的网络或网络类",
++ "The original declaration and reference are kept until you change them.": "在更改前，原声明和引用会保留。",
++ "After checking it, choose Save working voltage to record the review.": "检查后，选择“保存工作电压”以记录本次复核。",
++ "Unsaved working voltage": "工作电压尚未保存",
++ "Entered on this net": "在此网络上输入",
++ "Entered on this class": "在此网络类上输入",
++ "Not declared": "未声明",
++ "Unverified: no ERC, DRC or solver checks this value yet": "未验证：ERC、DRC 或求解器尚未检查此值",
++ "Footprint revision": "封装修订",
++ "Copper edit": "铜层编辑",
++ "An edit": "一项编辑",
++ "A copper edit": "一项铜层编辑",
++ "Copper preparation": "铜层准备",
++ "Type a name for the new sheet.": "输入新图纸的名称。",
++ "No net crosses the new sheet's edge, so it needs no ports.": "没有网络跨越新图纸边缘，因此不需要端口。",
++ "Connected by name, no port needed": "按名称连接，无需端口",
++ " (generated name)": "（生成名称）",
++ "Move to New Sheet": "移到新图纸",
++ "Move to Sheet": "移到图纸",
++ "PCB is up to date.": "PCB 已是最新。",
++ "Overlay text": "覆盖层文本",
++ "Choose net or class": "选择网络或网络类",
++ "Declared on": "声明位置",
++ "Revert working voltage changes": "还原工作电压更改",
++ "No net or class selected": "未选择网络或网络类",
++ "Requirement": "要求",
++ "Declare working voltage": "声明工作电压",
++ "Working voltage value": "工作电压值",
++ "Voltage basis": "电压基准",
++ "Voltage reference": "电压引用",
++ "Checked": "检查状态",
++ "Review": "复核",
++ "Needs review": "需要复核",
++ "Save working voltage": "保存工作电压"
+ }
+diff --git a/crates/chrome/src/render_workspace.rs b/crates/chrome/src/render_workspace.rs
+index ff23ba50..281ed4aa 100644
+--- a/crates/chrome/src/render_workspace.rs
++++ b/crates/chrome/src/render_workspace.rs
+@@ -170,7 +170,7 @@ pub fn browse_boards<K: Copy + Eq + Hash + Debug>(ctx: &Context, boards: &[(K, &
+     crate::catalog::property_form_enabled(ctx, "browse_render_board", "Browse Boards", 360.0, "Open", can_open, |ui| {
+         egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+             if boards.is_empty() {
+-                ui.label("This project has no PCB.");
++                ui.label(crate::i18n::tr_label("This project has no PCB."));
+             }
+             if let Some(choice) = board_rows(ui, boards, *selected) {
+                 *selected = Some(choice);

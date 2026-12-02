@@ -18,7 +18,7 @@
 # pcbz_host_open, pcbz_host_save, pcbz_host_command, pcbz_host_status.
 
 diff --git a/apps/pcbcraft-web/src/main.rs b/apps/pcbcraft-web/src/main.rs
-index 79e786e6f95636a935e80bf50c4099101a6b9349..6ef2abd8533f8c5c7cc6b9586993a6124fdead5e 100644
+index 79e786e6..6ef2abd8 100644
 --- a/apps/pcbcraft-web/src/main.rs
 +++ b/apps/pcbcraft-web/src/main.rs
 @@ -43,6 +43,36 @@ pub fn pcbcraft_fill_worker(request: &str, progress: &js_sys::Function) -> Strin
@@ -60,7 +60,7 @@ index 79e786e6f95636a935e80bf50c4099101a6b9349..6ef2abd8533f8c5c7cc6b9586993a612
      eprintln!("pcbcraft-web only runs in a browser. Build it with `trunk build --release` from apps/pcbcraft-web.");
 diff --git a/crates/app/src/host.rs b/crates/app/src/host.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..52b4cb52d70b76f4cc713578ab9afcc7f0ffc7e1
+index 00000000..52b4cb52
 --- /dev/null
 +++ b/crates/app/src/host.rs
 @@ -0,0 +1,92 @@
@@ -158,10 +158,10 @@ index 0000000000000000000000000000000000000000..52b4cb52d70b76f4cc713578ab9afcc7
 +}
 \ No newline at end of file
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 0e4769ba00d104c5e30570e3284fde0fd8f5f75e..7ebcd7d2102a8ea866c684cbb4c34fa700e34854 100644
+index 50d3d2b6..fa7f974b 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -43,6 +43,8 @@ mod field_actions;
+@@ -49,6 +49,8 @@ mod field_actions;
  mod footprint_assignment;
  mod hierarchy;
  mod home;
@@ -169,8 +169,8 @@ index 0e4769ba00d104c5e30570e3284fde0fd8f5f75e..7ebcd7d2102a8ea866c684cbb4c34fa7
 +pub mod host;
  mod inline_text;
  mod inspection_selection;
- mod library_editors;
-@@ -2679,6 +2681,56 @@ impl PcbApp {
+ mod issue_report;
+@@ -2977,6 +2979,56 @@ impl PcbApp {
          self.frame_inner(ui, false);
      }
  
@@ -227,7 +227,7 @@ index 0e4769ba00d104c5e30570e3284fde0fd8f5f75e..7ebcd7d2102a8ea866c684cbb4c34fa7
      /// Adopt project file results and handle Close before considering a timed Save, even in
      /// a logic-only native pass. Repaint hosts when adoption or finishing a job changes them.
      fn project_file_tick(&mut self, ctx: &egui::Context) {
-@@ -2724,6 +2776,10 @@ impl PcbApp {
+@@ -3031,6 +3083,10 @@ impl PcbApp {
      /// path uses the same monotonic clock as logic-only passes; embedded hosts use input time.
      fn frame_inner(&mut self, ui: &mut Ui, _native_framework: bool) {
          let ctx = ui.ctx().clone();
@@ -239,10 +239,10 @@ index 0e4769ba00d104c5e30570e3284fde0fd8f5f75e..7ebcd7d2102a8ea866c684cbb4c34fa7
          self.sync_library_preferences();
          self.poll_library_sources(&ctx);
 diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
-index e80d0bd3b9627d02cea3eaeb77a6728f1e1912c0..5be396c741c70d35de28201503f0a981072de9c0 100644
+index 80eedfef..64845bd8 100644
 --- a/crates/app/src/project_files.rs
 +++ b/crates/app/src/project_files.rs
-@@ -380,6 +380,23 @@ impl ProjectFiles {
+@@ -413,6 +413,23 @@ impl ProjectFiles {
          Ok(())
      }
  
@@ -267,7 +267,7 @@ index e80d0bd3b9627d02cea3eaeb77a6728f1e1912c0..5be396c741c70d35de28201503f0a981
      /// Browser exports of migrated files encode the current schema instead of reusing old bytes.
      pub(super) fn save(&mut self, session: &Session, encoding: Option<SaveFormat>, ctx: &egui::Context) -> Result<(), String> {
 diff --git a/crates/app/src/project_files/web.rs b/crates/app/src/project_files/web.rs
-index d1579cdf39a611c957a4d608a58ae37d6a3900c1..6dd2b4b55653abed8bfd0562e8383ba9f063382f 100644
+index d1579cdf..6dd2b4b5 100644
 --- a/crates/app/src/project_files/web.rs
 +++ b/crates/app/src/project_files/web.rs
 @@ -14,6 +14,8 @@ use super::{Outcome, Saved, Upgrades, download};

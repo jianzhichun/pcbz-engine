@@ -8,9 +8,11 @@
 # files: crates/app/src/lib.rs (the host flag and the four gated sites), embedded.rs / worker_app.rs (their constructors
 # mark the build). Additive and guarded; a normal desktop build is unchanged.
 
+diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
+index 33b43d15..21b58ba7 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
-@@ -18,6 +18,7 @@
+@@ -18,6 +18,7 @@ impl PcbApp {
      /// preferences, Home until `project` (a `.pc` archive, a project folder or its `project.json`)
      /// has opened through the ordinary file worker on the first drawn frame.
      pub fn new_embedded(ctx: &egui::Context, project: Option<std::path::PathBuf>) -> Self {
@@ -18,12 +20,27 @@
          pcbcraft_chrome::install(ctx);
          // Detached editor windows become windows inside the host's surface (egui's embedded
          // viewports): there is no operating system to give them real ones.
+diff --git a/crates/app/src/issue_report.rs b/crates/app/src/issue_report.rs
+index 124c0479..0c63675b 100644
+--- a/crates/app/src/issue_report.rs
++++ b/crates/app/src/issue_report.rs
+@@ -242,7 +242,7 @@ pub(crate) fn show(ctx: &egui::Context, draft: &mut Draft) -> Outcome {
+                 if controls::enabled_button(ui, draft.saving.is_none(), "Save report").clicked() {
+                     draft.save(ui.ctx());
+                 }
+-                if controls::enabled_button(ui, draft.can_continue(), "Continue on GitHub").clicked() {
++                if !crate::host_build() && controls::enabled_button(ui, draft.can_continue(), "Continue on GitHub").clicked() {
+                     let (url, complete) = issue_url(&draft.title(), &draft.body());
+                     if !complete {
+                         ui.ctx().copy_text(draft.text());
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index f333aaee..0363e65c 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -118,6 +118,30 @@
+@@ -127,6 +127,30 @@ pub use preferences::{Navigation, Preferences, ScrollAction, ThemeChoice, ZoomAr
+ use project_files::SaveFormat;
  
  const VERSION: &str = env!("CARGO_PKG_VERSION");
- const BUG_REPORT_URL: &str = "https://github.com/tangency-labs/pcbcraft/issues/new";
 +
 +/// A host draws this build (the native render server's `new_embedded`, the wasm page's worker): the app is not the
 +/// upstream project's own product then, and no link may leave it for the upstream site (patch 0014).
@@ -51,7 +68,7 @@
  const PREFERENCES_KEY: &str = "pcbcraft.preferences";
  #[cfg(not(target_arch = "wasm32"))]
  const RECENT_PROJECTS_KEY: &str = "pcbcraft.recent_projects";
-@@ -171,7 +195,7 @@
+@@ -182,7 +206,7 @@ fn help_menu(ui: &mut Ui) -> Option<Help> {
      if MenuItem::new("Keyboard Shortcuts").icon(MenuIcon::Keyboard).show(ui) {
          pick = Some(Help::Shortcuts);
      }
@@ -60,42 +77,44 @@
          pick = Some(Help::Report);
      }
      #[cfg(not(target_arch = "wasm32"))]
-@@ -211,7 +235,7 @@
+@@ -222,7 +246,7 @@ fn utilities(ui: &mut Ui, width: f32, assistant: Option<(bool, bool)>) -> Utilit
      if width >= 950.0 {
          ui.label(dim(format!("v{}", display_version())));
          ui.add_space(Tokens::get().space_8);
 -        if menu::labeled_action(ui, MenuIcon::Bug, "Report a bug").clicked() {
 +        if !host_build() && menu::labeled_action(ui, MenuIcon::Bug, "Report a bug").clicked() {
-             ui.ctx().open_url(egui::OpenUrl::new_tab(BUG_REPORT_URL));
+             picked.help = Some(Help::Report);
          }
      }
-@@ -1041,7 +1065,11 @@
+@@ -1117,7 +1141,11 @@ impl PcbApp {
          match pick {
              Help::About => self.dialog = Dialog::About,
              Help::Shortcuts => self.dialog = Dialog::Preferences(preferences::PreferencesWindow::at_shortcuts(self.preferences)),
--            Help::Report => ctx.open_url(egui::OpenUrl::new_tab(BUG_REPORT_URL)),
+-            Help::Report => self.open_report(),
 +            Help::Report => {
 +                if !host_build() {
-+                    ctx.open_url(egui::OpenUrl::new_tab(BUG_REPORT_URL));
++                    self.open_report();
 +                }
 +            }
              #[cfg(not(target_arch = "wasm32"))]
              Help::Connect => self.dialog = Dialog::LocalMcp { error: None, copied: false },
          }
-@@ -2687,7 +2715,9 @@
+@@ -2864,7 +2892,9 @@ impl PcbApp {
                      ui.label(dim("MIT OR Apache-2.0. Third-party notices are in ATTRIBUTION.md."));
                      workspace::ribbon_licenses(ui);
                      pcbcraft_chrome::fonts::licenses(ui);
--                    ui.hyperlink_to("Report a bug", BUG_REPORT_URL);
+-                    reporting = pcbcraft_chrome::controls::button(ui, "Report an Issue…").clicked();
 +                    if !host_build() {
-+                        ui.hyperlink_to("Report a bug", BUG_REPORT_URL);
++                        reporting = pcbcraft_chrome::controls::button(ui, "Report an Issue…").clicked();
 +                    }
                      close = pcbcraft_chrome::controls::button(ui, "Close").clicked();
                  });
-                 if !(closing || close) {
+                 if reporting {
+diff --git a/crates/app/src/worker_app.rs b/crates/app/src/worker_app.rs
+index 5fec4a13..70debb33 100644
 --- a/crates/app/src/worker_app.rs
 +++ b/crates/app/src/worker_app.rs
-@@ -15,6 +15,7 @@
+@@ -15,6 +15,7 @@ impl PcbApp {
      /// preferences, and Home until the host page pushes project bytes through `pcbz_host_open`.
      pub fn new_worker(ctx: &egui::Context) -> Self {
          crate::host::set_host_page();
