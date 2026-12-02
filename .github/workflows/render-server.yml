@@ -13,7 +13,7 @@ on:
   push:
     branches: [render-server, release]
     tags: ['engine-*']
-    paths: ['scripts/i18n_check.py', 'scripts/i18n_non_ui.json', 'render-server/**', 'patches/**', 'scripts/png_check.py', 'scripts/stream_proof.py', 'UPSTREAM_COMMIT', '.github/workflows/render-server.yml']
+    paths: ['scripts/i18n_check.py', 'scripts/i18n_non_ui.json', 'render-server/**', 'patches/**', 'solidcraft-patches/**', 'scripts/vendor-solidcore.sh', 'scripts/png_check.py', 'scripts/stream_proof.py', 'UPSTREAM_COMMIT', '.github/workflows/render-server.yml']
   workflow_dispatch:
     inputs:
       profile:
@@ -72,6 +72,8 @@ jobs:
           git -C upstream checkout -q FETCH_HEAD
           [ "$(git -C upstream rev-parse HEAD)" = "$commit" ] || { echo "fetched the wrong commit"; exit 1; }
           for p in patches/*.patch; do git -C upstream apply --verbose "../$p"; done
+          # SolidCraft's solidcore with solidcraft-patches/ at the pinned revision (patch 0031 points [patch] at it)
+          bash scripts/vendor-solidcore.sh upstream
           cp -R render-server upstream/apps/pcbcraft-render-server
           # the workspace-level part of the render server: the root Cargo.toml (the rfd shim replaces rfd). Kept out of
           # patches/ because engine.yml builds the CLI with --locked from a tree that has no render server.

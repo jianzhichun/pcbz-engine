@@ -1,0 +1,15 @@
+[package]
+name = "solidcore"
+description = "SolidCraft's solidcore at de3c68956eebed3aa0ac0ba26e91492fa6adaea8 (Apache-2.0), vendored by PCBZ with patches from engine-build/solidcraft-patches"
+edition = "2021"
+license = "Apache-2.0"
+version = "1.0.1"
+rust-version = "1.85"
+autotests = false
+
+[features]
+profile = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"

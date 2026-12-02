@@ -13,7 +13,7 @@ on:
   push:
     branches: [wasm-page, release]
     tags: ['engine-*']
-    paths: ['scripts/i18n_check.py', 'scripts/i18n_non_ui.json', 'patches/**', 'web-harness/**', 'UPSTREAM_COMMIT', '.github/workflows/wasm-page.yml']
+    paths: ['scripts/i18n_check.py', 'scripts/i18n_non_ui.json', 'patches/**', 'solidcraft-patches/**', 'scripts/vendor-solidcore.sh', 'web-harness/**', 'UPSTREAM_COMMIT', '.github/workflows/wasm-page.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,6 +38,8 @@ jobs:
           git -C upstream checkout -q FETCH_HEAD
           [ "$(git -C upstream rev-parse HEAD)" = "$commit" ] || { echo "fetched the wrong commit"; exit 1; }
           for p in patches/*.patch; do git -C upstream apply --verbose "../$p"; done
+          # SolidCraft's solidcore with solidcraft-patches/ at the pinned revision (patch 0031 points [patch] at it)
+          bash scripts/vendor-solidcore.sh upstream
       - name: Chinese catalog scan and remaining-English count
         shell: bash
         run: python3 scripts/i18n_check.py . --max-english 0 2>&1 | tee i18n.txt

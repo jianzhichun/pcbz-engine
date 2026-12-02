@@ -45,6 +45,8 @@ jobs:
           git -C upstream checkout -q FETCH_HEAD
           [ "$(git -C upstream rev-parse HEAD)" = "$commit" ] || { echo "fetched the wrong commit"; exit 1; }
           for p in patches/*.patch; do git -C upstream apply --verbose "../$p"; done
+          # SolidCraft's solidcore with solidcraft-patches/ at the pinned revision (patch 0031 points [patch] at it)
+          bash scripts/vendor-solidcore.sh upstream
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -82,11 +84,12 @@ jobs:
           cp "upstream/target/release/$exe" "dist/$name/"
           (cd "dist/$name" && (sha256sum "$exe" 2>/dev/null || shasum -a 256 "$exe") > "$exe.sha256")
           cp upstream/LICENSE-MIT upstream/LICENSE-APACHE upstream/ATTRIBUTION.md patches/*.patch "dist/$name/"
+          mkdir -p "dist/$name/solidcraft-patches" && cp solidcraft-patches/*.patch "dist/$name/solidcraft-patches/"
           (cd upstream && python ../scripts/licences.py "../dist/$name/THIRD-PARTY-LICENSES.txt")
           {
             echo "pcbcraft-cli built from https://github.com/tangency-labs/pcbcraft at $commit"
             echo "with these patches applied (sha256):"
-            for p in patches/*.patch; do (sha256sum "$p" 2>/dev/null || shasum -a 256 "$p"); done
+            for p in patches/*.patch solidcraft-patches/*.patch; do (sha256sum "$p" 2>/dev/null || shasum -a 256 "$p"); done
           } > "dist/$name/SOURCE.txt"
           cd dist
           if [ -n "${{ matrix.exe }}" ]; then 7z a -tzip -bd "$name.zip" "$name" > /dev/null; else tar -czf "$name.tar.gz" "$name"; fi
