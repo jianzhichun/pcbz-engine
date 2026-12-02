@@ -1,2 +1,3 @@
 # Patch context must retain the upstream checkout's LF bytes on every OS.
 patches/*.patch text eol=lf
+solidcraft-patches/*.patch text eol=lf

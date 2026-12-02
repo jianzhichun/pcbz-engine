@@ -91,9 +91,14 @@ jobs:
           git diff Cargo.lock
       - name: Linux software Vulkan (lavapipe) and a Chinese font
         if: matrix.target == 'linux-x64'
+        timeout-minutes: 20
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools fonts-wqy-microhei strace
+          # a stalled apt mirror once held this step for the job's whole 90 minutes (engine-2f8bd69b6-4): bound and retry each try
+          for i in 1 2 3; do
+            timeout 300 sudo apt-get update -q && timeout 420 sudo apt-get install -y -q mesa-vulkan-drivers vulkan-tools fonts-wqy-microhei strace && break
+            echo "apt try $i failed or stalled"; sleep 10
+          done
+          dpkg -s mesa-vulkan-drivers fonts-wqy-microhei strace > /dev/null
           vulkaninfo --summary || true
       - uses: Swatinem/rust-cache@v2
         with:
