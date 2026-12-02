@@ -837,7 +837,7 @@ def read_only_session(args, out):
         s.snap("readonly-manufacturing")
         for answer in (None, str(pathlib.Path(args.project2).resolve())):
             asks_before = len(s.asks)
-            s.click(152, 105, "open-zip")
+            s.click(231, 105, "open-zip")  # after Output Setup, which upstream put first in the Package group (2f8bd69b6)
             s.settle(quiet=1.5)
             opens = [a for a in s.asks[asks_before:] if a["k"] == "ask_open"]
             s.check("Open ZIP asks the host for a file (ask_open, zip)", bool(opens) and opens[0].get("exts") == ["zip"], s.asks[asks_before:])
