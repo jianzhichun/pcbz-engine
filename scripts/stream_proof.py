@@ -392,8 +392,10 @@ class Session:
     def handle(self, head, payload):
         kind = head["k"]
         if kind == "frame":
-            self.display.apply(head, payload)
+            # the ack first: the server reads the time to it as how far the page is (over about 35 ms it sends drafts, paces its frames
+            # and holds the refinement back), and this host's pure-Python decode and blit of a frame takes longer than that
             self.leg.send({"k": "ack", "seq": head["seq"], "decodeMs": 1.0})
+            self.display.apply(head, payload)
             self.last_frame = (head, time.perf_counter())
         elif kind == "design_changed":
             self.revision = head["revision"]
