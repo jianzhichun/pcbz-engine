@@ -442,15 +442,20 @@ class Session:
             self.expect("frame", 120)
 
     def settle(self, quiet=0.8, limit=60):
-        """Frames until none arrives for `quiet` seconds, and no draft piece waits for its refinement."""
+        """Until the picture is steady: no draft piece waits for its refinement, and no frame with a large rectangle (4096 pixels or
+        more) or a JPEG has come for `quiet` seconds. Small repaints do not count: a caret blinking in a field sends a small frame every
+        half second for as long as it has focus, and waiting for a frame-free spell would wait for the limit."""
         end = time.perf_counter() + limit
+        last_big = time.perf_counter()
         while time.perf_counter() < end:
-            got = self.leg.poll(quiet)
-            if got is None:
-                if not self.display.pending:
-                    return True
-                continue
-            self.handle(*got)
+            got = self.leg.poll(0.2)
+            if got is not None:
+                self.handle(*got)
+                head = got[0]
+                if head.get("k") == "frame" and any(r["codec"] == "jpeg" or r["w"] * r["h"] >= 4096 for r in head["rects"]):
+                    last_big = time.perf_counter()
+            if not self.display.pending and time.perf_counter() - last_big >= quiet:
+                return True
         return False
 
     def snap(self, label):
