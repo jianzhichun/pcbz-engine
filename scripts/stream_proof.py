@@ -148,8 +148,9 @@ class Leg:
 
 class Display:
     """The page's picture: the last frame with every rectangle drawn over it. JPEG pieces cannot be
-    decoded with the standard library, so they are painted magenta until the lossless refinement
-    (PNG, the same rectangle) replaces them; `pending` says how many still wait."""
+    decoded with the standard library, so they are painted magenta. A JPEG piece smaller than its place
+    (ew x eh below w x h) is a draft for a page far away: it waits (`pending`) for the full-size refinement
+    (a JPEG at the place's own size, or the PNG/raw of the same rectangle) that replaces it."""
 
     MAGENTA = b"\xff\x00\xff\xff"
 
@@ -175,7 +176,10 @@ class Display:
                 self._drop_pending(r)
             else:
                 self._blit(r, self.MAGENTA * (r["w"] * r["h"]), r["w"])
-                self.pending.append((r["x"], r["y"], r["w"], r["h"]))
+                if (r["ew"], r["eh"]) == (r["w"], r["h"]):
+                    self._drop_pending(r)   # full size: the refinement of a draft, or a piece that was never one
+                else:
+                    self.pending.append((r["x"], r["y"], r["w"], r["h"]))
         self.frames += 1
 
     def _blit(self, r, rgba, src_w):
@@ -436,7 +440,7 @@ class Session:
             self.expect("frame", 120)
 
     def settle(self, quiet=0.8, limit=60):
-        """Frames until none arrives for `quiet` seconds, and no JPEG piece waits for its refinement."""
+        """Frames until none arrives for `quiet` seconds, and no draft piece waits for its refinement."""
         end = time.perf_counter() + limit
         while time.perf_counter() < end:
             got = self.leg.poll(quiet)
@@ -620,7 +624,7 @@ def editable_session(args, out):
         before = s.snap("before")
         s.check("first frame is the whole pane", s.display.w > 0 and (s.display.w, s.display.h) == tuple(int(x) for x in args.size.split("x")), (s.display.w, s.display.h))
         s.check("first frame is not flat", s.display.colours() >= 500, s.display.colours())
-        s.check("no JPEG piece is left unrefined", not s.display.pending, s.display.pending[:3])
+        s.check("no draft piece is left unrefined", not s.display.pending, s.display.pending[:3])
         s.check("design_changed announced the opened project", s.revision is not None, s.revision)
         s.open_bridge()
         original, _ = s.snapshot_name()
@@ -657,7 +661,7 @@ def editable_session(args, out):
         s.press("End", "End", "end")
         s.send_input([{"e": "paste", "text": "_P"}], "paste")
         s.snap("label-typed")
-        s.check("what went out as JPEG is refined losslessly while a caret blinks", not s.display.pending, s.display.pending[:3])
+        s.check("what went out as a draft is refined at full size while a caret blinks", not s.display.pending, s.display.pending[:3])
         s.click(811, 378, "label-place")
         s.snap("label-after-place")
         s.click(330, 300, "label-click-sheet")
