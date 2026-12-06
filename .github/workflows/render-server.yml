@@ -265,6 +265,7 @@ jobs:
           case "$target" in
             windows-x64) name=win-x64; ext=zip; exe=pcbcraft-render-server.exe ;;
             macos-arm64) name=mac-arm64; ext=tar.gz; exe=pcbcraft-render-server ;;
+            linux-x64) name=linux-x64; ext=tar.gz; exe=pcbcraft-render-server ;;
             *) echo "no archive for $target"; exit 0 ;;
           esac
           [ -f "bin/$exe" ] || { echo "no binary at bin/$exe"; ls -l bin; exit 1; }
@@ -281,8 +282,7 @@ jobs:
         with:
           name: render-server-archive-${{ matrix.target }}
           path: dist/*
-          # linux ships no render server (headless only): its tag build has nothing to archive
-          if-no-files-found: ${{ matrix.target == 'linux-x64' && 'ignore' || 'error' }}
+          if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
@@ -341,7 +341,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          [ "$(ls -1 *.zip *.tar.gz 2>/dev/null | wc -l)" = 2 ] || { ls -l; echo "expected two archives"; exit 1; }
+          [ "$(ls -1 *.zip *.tar.gz 2>/dev/null | wc -l)" = 3 ] || { ls -l; echo "expected three archives (win-x64, mac-arm64, linux-x64)"; exit 1; }
           sha256sum -- *.zip *.tar.gz > SHA256SUMS-render-server.txt
           cat SHA256SUMS-render-server.txt
           if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
