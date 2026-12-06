@@ -150,8 +150,8 @@ never collide.
 ## Shared types
 
 **FrameRect** `{x: u32, y: u32, w: u32, h: u32, codec: "jpeg"|"png"|"rgba", ew: u32, eh: u32, offset: u32, length: u32}`:
-a changed rectangle in device pixels; `ew`×`eh` is the encoded image's size (v1 always `= w`×`h`; a
-later draft mode may send it smaller and the page scales it); `offset`/`length` locate its bytes in
+a changed rectangle in device pixels; `ew`×`eh` is the encoded image's size, **which may be smaller
+than `w`×`h`** (a draft, below): the page draws the image scaled to `w`×`h` at `x`,`y`; `offset`/`length` locate its bytes in
 the payload. `rgba`: `ew*eh*4` bytes, rows top to bottom, no padding, straight alpha = 255.
 `jpeg`/`png`: a complete file each.
 
@@ -164,6 +164,19 @@ the rectangles cover the whole `w`×`h`; it is sent first, after every `resize`,
 and whenever `w`/`h`/`dpr` change. A frame is produced only when the pass painted something different
 and a credit is left; while credits are 0 the changed region keeps growing (it is relative to the last
 frame *sent*, so nothing is lost) and the next frame carries all of it. At most 60 frames a second.
+
+**Drafts (since render-server-v0.55.0-3).** The time from a frame to its `ack` (taken when the ack
+comes off the socket, less the page's `decodeMs`) tells how far the page is. While acks come back
+slower than about 35 ms (smoothed: a page on another computer; near again below 25 ms), frames are
+paced to about 1 MB a second, their large rectangles go out as JPEG drafts (`ew`×`eh` a half to a
+quarter of `w`×`h`, lower quality, sized for about 24 frames a second within the budget), rectangles
+between 4096 and 65536 pixels go as PNG instead of raw, and the refinement after a quiet spell is a
+full-size JPEG at quality 90 instead of PNG. Six acks in a row that would fit a finer level step back
+toward sharp frames (more after a level that had to be left again soon). Only `jpeg` rectangles are
+ever drafted: `rgba` and `png` ones always have `ew`×`eh` = `w`×`h`. Input that draws nothing new puts
+the refinement off by at most a second after the drafted region last changed. A
+page that acknowledges each frame as soon as it is drawn (and reports `decodeMs`) needs nothing new;
+the `ack` must not be held back on purpose.
 
 **InputEvent**: an object with `"e"`. Rust: `#[serde(tag = "e", rename_all = "snake_case")]`.
 Each maps to one `egui::Event` (egui 0.37, `crates/egui/src/data/input/event.rs`):
