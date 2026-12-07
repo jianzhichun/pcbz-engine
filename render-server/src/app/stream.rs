@@ -72,7 +72,7 @@ pub fn run(args: StreamArgs) -> i32 {
     let (tx, rx) = events::channel();
     let host_tx = tx.clone();
     let (outbox, writer) = match link::connect(args.addr, move |i| {
-        let _ = host_tx.send(LoopEvent::Host(i, Instant::now()));
+        let _ = host_tx.send(LoopEvent::Host(i));
     }) {
         Ok(link) => link,
         Err(e) => {
@@ -277,8 +277,7 @@ impl Stream {
     /// that is there.
     fn wait(&mut self, rx: &Receiver<LoopEvent>) -> Option<End> {
         let refine = if self.visible { self.frames.refine_at() } else { None };
-        let held = if self.visible { self.frames.held_until() } else { None };
-        let deadline = [self.schedule.next_pass(), refine, held].into_iter().flatten().min();
+        let deadline = [self.schedule.next_pass(), refine].into_iter().flatten().min();
         let first = match deadline {
             Some(at) => match rx.recv_timeout(at.saturating_duration_since(Instant::now())) {
                 Ok(event) => Some(event),
@@ -301,17 +300,17 @@ impl Stream {
     fn handle(&mut self, event: LoopEvent) -> Option<End> {
         match event {
             LoopEvent::Repaint(delay) => self.schedule.repaint_after(Instant::now(), delay),
-            LoopEvent::Host(Incoming::Msg(msg), at) => return self.on_host(msg, at),
-            LoopEvent::Host(Incoming::Refused(refusal), _) => {
+            LoopEvent::Host(Incoming::Msg(msg)) => return self.on_host(msg),
+            LoopEvent::Host(Incoming::Refused(refusal)) => {
                 log::error!("host broke the protocol: {}", refusal.message);
                 return Some(End { code: EXIT_PROTOCOL, last: Some(refusal.into_msg()) });
             }
-            LoopEvent::Host(Incoming::Closed(why), _) => return Some(End::bye(EXIT_OK, ByeWhy::HostGone, Some(why))),
+            LoopEvent::Host(Incoming::Closed(why)) => return Some(End::bye(EXIT_OK, ByeWhy::HostGone, Some(why))),
         }
         None
     }
 
-    fn on_host(&mut self, msg: HostMsg, at: Instant) -> Option<End> {
+    fn on_host(&mut self, msg: HostMsg) -> Option<End> {
         match msg {
             HostMsg::Input { seq, events } => {
                 let (events, dropped) = input::parse_events(&events);
@@ -345,7 +344,7 @@ impl Stream {
             }
             HostMsg::Ack { seq, decode_ms } => {
                 log::debug!("frame {seq} on screen, decoded in {decode_ms} ms");
-                self.frames.ack(seq, at, decode_ms);
+                self.frames.ack();
             }
             HostMsg::Policy { read_only } => {
                 let reason = read_only.map(|r| r.trim().to_string()).filter(|r| !r.is_empty());

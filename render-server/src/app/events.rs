@@ -3,14 +3,12 @@
 //! control server's connections through the context's repaint callback) only sends here.
 
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::adapters::link::Incoming;
 
 pub enum LoopEvent {
-    /// A message from the host, with when the reader took it off the socket (an `ack`'s time is
-    /// the link's, not the frame loop's: a pass in progress would add its own duration).
-    Host(Incoming, Instant),
+    Host(Incoming),
     /// The UI asked to be drawn again after `delay` (a control request, a finished job, a timer).
     Repaint(Duration),
 }
