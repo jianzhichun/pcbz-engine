@@ -54,7 +54,8 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    # a cold macOS build after an upstream follow (new lockfile, no cache) ran past 90 minutes (engine-61ce6207f-2)
+    timeout-minutes: 180
     env:
       CARGO_TERM_COLOR: never
       CARGO_PROFILE_RELEASE_STRIP: symbols
