@@ -4,7 +4,7 @@
 # start the live endpoint from the host (loopback, request wait chosen by the host) and hand back (port, secret); no token or discovery file.
 
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index 0810f8e4..d680fa4a 100644
+index 0810f8e..d680fa4 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -60,6 +60,17 @@ impl PcbApp {
@@ -26,7 +26,7 @@ index 0810f8e4..d680fa4a 100644
      pub fn is_busy(&self) -> bool {
          self.startup_open.is_some() || self.files.busy()
 diff --git a/crates/mcp/src/backend.rs b/crates/mcp/src/backend.rs
-index c096f7c3..d18e55ef 100644
+index 65d7300..f6537a1 100644
 --- a/crates/mcp/src/backend.rs
 +++ b/crates/mcp/src/backend.rs
 @@ -172,7 +172,7 @@ impl Backend for Headless {
@@ -39,7 +39,7 @@ index c096f7c3..d18e55ef 100644
      let bytes = pcbcraft_engine::persistence::encode_packed(project).map_err(|e| Failure::new(ErrorCode::Unavailable, e))?;
      Ok(json!({"revision": session.revision(), "bytes": bytes.len(), "archive_base64": base64(&bytes)}))
 diff --git a/crates/mcp/src/live.rs b/crates/mcp/src/live.rs
-index 908998c1..ef37838c 100644
+index 4873a56..0f9059c 100644
 --- a/crates/mcp/src/live.rs
 +++ b/crates/mcp/src/live.rs
 @@ -13,7 +13,10 @@ use serde_json::{Value, json};
@@ -54,7 +54,7 @@ index 908998c1..ef37838c 100644
  };
  
  /// Environment variable used by the desktop configuration and the MCP CLI.
-@@ -330,6 +333,9 @@ fn call_editor_with_commit_limit(
+@@ -379,6 +382,9 @@ fn call_editor_with_commit_limit(
          }
          "project.inspect" | "project.cross_probe" | "project.resolve_counterparts" => call_session(editor.session(), method, params),
          "editor.inspect" => Ok(editor.inspect()),

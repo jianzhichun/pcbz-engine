@@ -1,4 +1,11 @@
 {
+  "crates/app/src/annotation_review.rs": {
+    "D? · {name} is locked and stays unnumbered.": 1,
+    "No free number for C? · {name}.": 1,
+    "R1 is used by 2 parts · {name}. Rename all but one by hand.": 1,
+    "{count} {}": 1,
+    "{current} → {proposed}{}": 1
+  },
   "crates/app/src/arrangements/edit.rs": {
     "{base} {index}": 1
   },
@@ -58,17 +65,41 @@
     "{name}: {terminals}": 1,
     "{} / {} · r{}": 2
   },
+  "crates/app/src/board_voltage_drop.rs": {
+    "{:.3} mV": 1,
+    "{:.3} nV": 1,
+    "{:.3} µV": 1,
+    "{value:.3} V": 1
+  },
   "crates/app/src/board_zones.rs": {
     "{current} ({status})": 1
   },
   "crates/app/src/clipboard/tests.rs": {
     "Schematic canvas {}": 1
   },
+  "crates/app/src/command_search.rs": {
+    "{title} {}": 1
+  },
+  "crates/app/src/component_table.rs": {
+    "{} / {} r{}": 1,
+    "{} · {} / {} r{}": 1,
+    "{}: {rest}": 1
+  },
+  "crates/app/src/desktop_update/release.rs": {
+    "{:X}": 1,
+    "{WEB}/download/{}": 1,
+    "{WEB}/tag/{}": 1,
+    "{endpoint}/{SUMS}": 1,
+    "{hash} *{name}": 1
+  },
   "crates/app/src/editor_view.rs": {
     "{} › {name}": 1
   },
   "crates/app/src/editor_windows.rs": {
     "{document} — {APP_TITLE}": 1
+  },
+  "crates/app/src/editor_workspace.rs": {
+    "{surface} {}": 1
   },
   "crates/app/src/footprint_assignment.rs": {
     "X ({})": 1,
@@ -78,12 +109,30 @@
   "crates/app/src/hierarchy.rs": {
     "Sheet {number}": 2
   },
+  "crates/app/src/issue_report.rs": {
+    "## What happened\\n\\n{}\\n": 1,
+    "%{byte:02X}": 1,
+    "Screen: Home{notes}": 1,
+    "Screen: PCB{notes}": 1,
+    "Undo moves wire ends\\n\\n{}": 1,
+    "\\n## Technical details\\n\\n```text\\n{}\\n```\\n": 1,
+    "\\n## {heading}\\n\\n{}\\n": 1,
+    "{ISSUE_URL}?title=Crash": 1,
+    "{ISSUE_URL}?title=Crash%20%26%20burn&body=Line%20one%0Aline%20two": 1,
+    "{ISSUE_URL}?title={}": 1,
+    "{ISSUE_URL}?title={}&body={}": 1
+  },
+  "crates/app/src/kicad_import_ui.rs": {
+    "{note} ({count}×)": 1
+  },
   "crates/app/src/lib.rs": {
+    " · {location}": 1,
+    "PCBCraft {}\\nHost: {host}\\nScreen: {screen}\\nProject: {project}": 1,
     "PCBZ {VERSION}": 1,
+    "PCBZ {}\\nHost: {host}\\nScreen: {screen}\\nProject: {project}": 1,
     "X {}  Y {}": 1,
-    "v{VERSION}": 1,
     "desktop ({}, {})": 1,
-    "PCBCraft {}\\nHost: {host}\\nScreen: {screen}\\nProject: {project}": 1
+    "v{VERSION}": 1
   },
   "crates/app/src/library_editors/canvas.rs": {
     "{number} {}": 1,
@@ -100,20 +149,51 @@
     "{} {e}": 1,
     "{}: {e}": 1
   },
+  "crates/app/src/library_editors/pin_list.rs": {
+    "{HANDLE}:copy": 1,
+    "{HANDLE}:import": 1,
+    "{HANDLE}:pin-{}:{}": 1,
+    "{HANDLE}:save": 1,
+    "{HANDLE}:unit": 1
+  },
+  "crates/app/src/library_editors/pin_table.rs": {
+    "Page 1 of {} · {} shown": 1,
+    "Selected file exceeds the {} KiB pin-table limit.": 2,
+    "more than {} rows": 1,
+    "{:.1} mm": 1,
+    "{i},PIN_{i},{etype},main,{side}\\n": 1,
+    "{i},S{i:04},input,bank-{},{side},{}\\n": 1,
+    "{number},SIG_{i}/ALT_{i},{etype},{unit},{side}\\n": 1
+  },
+  "crates/app/src/library_editors/publishing/tests.rs": {
+    "Saved {} to the library.": 1,
+    "Switched to the open symbol, open at revision {base}; its edits were kept.": 1,
+    "Switched to the open {noun}; its edits were kept.": 1
+  },
   "crates/app/src/library_editors/remap.rs": {
     "R{instance}": 1,
     "{owner} · {} / {}": 1,
     "{} (r{})": 1
+  },
+  "crates/app/src/library_editors/tests.rs": {
+    "Zoom in (Library canvas {})": 1
   },
   "crates/app/src/library_editors/tests/remap_evidence.rs": {
     "Pin remap report exceeds {} encoded bytes; review fewer logical pins at once.": 1
   },
   "crates/app/src/library_workspace.rs": {
     " · {license}": 1,
+    "{name}: {reason}": 2,
     "{} {}/{} r{}": 1,
     "{} · {}/{} · r{}": 1,
-    "{}/{} r{}": 1,
-    "{name}: {reason}": 2
+    "{}/{} r{}": 1
+  },
+  "crates/app/src/library_workspace/checks.rs": {
+    "A{}": 1,
+    "acme/tps62130-rgt-{:04} r1": 1,
+    "first {}": 1,
+    "{omitted} more": 1,
+    "{}/{} r{}": 1
   },
   "crates/app/src/library_workspace/project.rs": {
     "{reference} · {location}": 1
@@ -126,14 +206,24 @@
     "{tool}: Wait for the current library operation to finish": 1
   },
   "crates/app/src/live_control.rs": {
-    "Finish the current dialog or file operation in the editor before running `{}`": 1
+    "Finish the current dialog or file operation in the editor before running `{}`": 1,
+    "The About PCBCraft dialog is open in window {}; close it (`dialog:about:close`) or finish it before running `{}`": 1
+  },
+  "crates/app/src/live_control/connection_file.rs": {
+    "{who}:F": 1
+  },
+  "crates/app/src/live_control/setup_upload_tests.rs": {
+    "Group {n}": 1
   },
   "crates/app/src/manufacturing/files.rs": {
     "{name}: {error}": 1
   },
   "crates/app/src/native_part_properties.rs": {
-    "{}: {error}": 1,
-    "{name}: {reason}": 1
+    "{name}: {reason}": 1,
+    "{}: {error}": 1
+  },
+  "crates/app/src/native_sources/tests.rs": {
+    "{path}: unsupported native item path": 1
   },
   "crates/app/src/net_class_editor.rs": {
     " · {rule}": 1,
@@ -144,6 +234,13 @@
   },
   "crates/app/src/net_class_editor/tests.rs": {
     "Former net · {}": 2
+  },
+  "crates/app/src/net_inspector.rs": {
+    "2 · {long_name} — global label, hierarchical label": 1,
+    "{page} · {name}": 1,
+    "{page} · {name} — {}": 1,
+    "{row_label} · 1 part pin on this sheet": 1,
+    "{} · {pins}": 1
   },
   "crates/app/src/net_labels.rs": {
     "X: {e}": 1,
@@ -244,16 +341,27 @@
     "{reference}  {value}": 1,
     "{reference}  {}": 1
   },
+  "crates/app/src/project_files.rs": {
+    "{}: {error}": 1
+  },
   "crates/app/src/project_files/download/tests.rs": {
     "{old}\\n \\t": 1
   },
   "crates/app/src/project_files/native/split_tests.rs": {
+    "archive={archive} edit={edit}": 1,
     "published:{ENTRY_POINT}": 1,
+    "{label}: Open incorrectly reports that Save will upgrade": 1,
+    "{label}: Save rewrites the original board bytes": 1,
+    "{label}: no-op Save rewrites the packed file": 1,
     "{old}\\n \\t": 1
   },
   "crates/app/src/project_files/native/split_tests/open_preservation.rs": {
     "desktop open {file}: {error}": 1,
     "headless open {file}: {error}": 1
+  },
+  "crates/app/src/project_thumbnail/cache.rs": {
+    "{ENTRY_PREFIX}{:x}{ENTRY_SUFFIX}": 1,
+    "{ENTRY_PREFIX}{index:064x}{ENTRY_SUFFIX}": 1
   },
   "crates/app/src/properties.rs": {
     "X: {error}": 1,
@@ -271,11 +379,27 @@
   "crates/app/src/recent_projects.rs": {
     "Project {index}": 1
   },
+  "crates/app/src/render_workspace/native.rs": {
+    "Change color for layer {name}": 1,
+    "Show layer {name}": 3
+  },
+  "crates/app/src/render_workspace/raytrace.rs": {
+    "{name} #{r:02X}{g:02X}{b:02X}": 1
+  },
+  "crates/app/src/render_workspace/surfaces.rs": {
+    "{context}: {}": 1
+  },
   "crates/app/src/requirement_input.rs": {
     "{name} {suffix}": 1
   },
   "crates/app/src/schematic_canvas/fields.rs": {
     "{name}: {value}": 1
+  },
+  "crates/app/src/schematic_canvas/tests.rs": {
+    "(pin passive line (at {x} {y:.2} {angle}) (length 2.54) (name \\\"P{n}\\\" {font}) (number \\\"{n}\\\" {font}))\\n": 1
+  },
+  "crates/app/src/schematic_canvas/wires.rs": {
+    "{} ({pins} {})": 1
   },
   "crates/app/src/schematic_canvas/wires/tests.rs": {
     "Schematic canvas {}": 1
@@ -283,9 +407,22 @@
   "crates/app/src/sheet_editing.rs": {
     "Sheet {number}": 2
   },
+  "crates/app/src/sheet_text.rs": {
+    "X: {e}": 1,
+    "Y: {e}": 1
+  },
   "crates/app/src/tests.rs": {
+    "Commit {revision}": 1,
     "Field {index}": 1,
+    "PCBCraft {}": 1,
     "v{VERSION}": 1
+  },
+  "crates/app/src/tests/annotation_review.rs": {
+    "C? → C1 · {}": 2,
+    "Current sheet: {}": 1,
+    "D? → D1 · {}": 3,
+    "R? · {name} is locked and stays unnumbered.": 1,
+    "R? → R2 · {}": 5
   },
   "crates/app/src/tests/app_bar_utilities.rs": {
     "v{VERSION}": 2
@@ -304,19 +441,23 @@
     "Enter {} to {}": 2,
     "INTENDED_{index}": 1,
     "Net {net} highlighted": 1,
-    "Short · {finding}": 1,
+    "PCB canvas {}": 2,
     "Schematic canvas {}": 1,
-    "PCB canvas {}": 2
+    "Short · {finding}": 1
+  },
+  "crates/app/src/tests/board_update.rs": {
+    "Reset the board-local override on R1 ({footprint}) pad {pad} in Pad Properties.": 1,
+    "Schematic canvas {}": 1
   },
   "crates/app/src/tests/board_via_nets.rs": {
     "Choose net {option}": 1
   },
-  "crates/app/src/tests/board_update.rs": {
-    "Schematic canvas {}": 1
-  },
   "crates/app/src/tests/board_views.rs": {
     "Close view {path}": 2,
     "PCB canvas {}": 3
+  },
+  "crates/app/src/tests/component_table.rs": {
+    "{reference}: another component is already R9": 1
   },
   "crates/app/src/tests/designator_locks.rs": {
     "Field {index}": 1
@@ -335,11 +476,18 @@
   "crates/app/src/tests/display_units.rs": {
     "Units: {}": 2
   },
+  "crates/app/src/tests/example_projects.rs": {
+    "Open example {}": 1
+  },
   "crates/app/src/tests/grid_spacing.rs": {
     "Grid 10 mil · dots {}": 1
   },
   "crates/app/src/tests/hierarchy.rs": {
     "Schematic canvas {}": 1
+  },
+  "crates/app/src/tests/issue_report.rs": {
+    "PCBCraft {}": 2,
+    "Screen: {title}\\n": 1
   },
   "crates/app/src/tests/multiple_sheets.rs": {
     "Schematic canvas {}": 2
@@ -376,24 +524,38 @@
   "crates/app/src/tests/symbol_overlap.rs": {
     "Select {}": 2
   },
+  "crates/app/src/ui_automation/tests.rs": {
+    "canvas_menu:{view}:board:Select all": 1,
+    "canvas_menu:{view}:route:Cancel": 1,
+    "canvas_menu:{view}:route:Finish track": 1,
+    "canvas_menu:{view}:schematic:symbol:{symbol}:Rotate": 1,
+    "{color_scope}:picker:channel:R": 1,
+    "{scope}:parameter:project:value:Revision": 1,
+    "{scope}:parameter:sheet:value:Revision": 1
+  },
   "crates/app/src/ui_automation/tests/native.rs": {
     "A window-manager constraint was not reported with the measured size: {window}": 1,
     "Closed window {opened} accepted a resize": 1,
     "Detached window {opened} did not close": 1,
     "Native input did not complete: {id}": 1,
     "Native targets did not become ready/focused: {handles:?}": 1,
+    "No picture in {name}": 1,
     "Resize to {width}×{height} did not settle": 1,
     "Resize was not accepted: {requested}": 1,
     "Targets were not measured at {width}×{height}: {at}": 1,
+    "The view picture is not its canvas: {}": 1,
+    "The window picture is not the window's physical size: {window}": 1,
+    "The {name} PNG is not the size the reply states": 1,
+    "The {name} picture has only {} colors": 1,
     "Window did not reach {width}×{height}: {window}": 1
   },
   "crates/app/src/ui_automation/tests/native_detached.rs": {
-    "Detached drags did not edit both documents: {after}": 1,
     "Command+{key} in window 0 left {now}, expected {expected}": 1,
+    "Detached drags did not edit both documents: {after}": 1,
+    "The item is not uncovered in window {window}: {point}": 1,
     "Timed out waiting for {what}": 1,
-    "focus on window {window}": 1,
     "a window opened by {id}": 1,
-    "The item is not uncovered in window {window}: {point}": 1
+    "focus on window {window}": 1
   },
   "crates/app/src/window_commands.rs": {
     "`{id}` has no parameter `no_such_parameter`": 1,
@@ -402,17 +564,26 @@
     "`{}` {reason}": 1,
     "unknown command `{id}`": 1
   },
+  "crates/app/src/wire_cleanup.rs": {
+    "{n} {}": 1
+  },
   "crates/chrome/src/board.rs": {
     "#{r:02X}{g:02X}{b:02X}": 1
   },
   "crates/chrome/src/board_setup.rs": {
     "{name}: {}": 1
   },
+  "crates/chrome/src/canvas_navigation.rs": {
+    "{label} ({canvas})": 2
+  },
   "crates/chrome/src/catalog.rs": {
     "Part {n}": 1,
     "button:Close {title}": 1,
     "{name} · {identity}": 1,
     "{name}\\n{value} · {library}": 1
+  },
+  "crates/chrome/src/library_workspace.rs": {
+    "row_badge:lock:{NAME}": 1
   },
   "crates/chrome/src/menu.rs": {
     "{shown} ({shortcut})": 1
@@ -422,93 +593,5 @@
   },
   "crates/chrome/src/workspace/catalog.rs": {
     "{} · {identity}": 1
-  },
-  "crates/app/src/annotation_review.rs": {
-    "{count} {}": 1,
-    "{current} → {proposed}{}": 1,
-    "R1 is used by 2 parts · {name}. Rename all but one by hand.": 1,
-    "No free number for C? · {name}.": 1,
-    "D? · {name} is locked and stays unnumbered.": 1
-  },
-  "crates/app/src/component_table.rs": {
-    "{} / {} r{}": 1,
-    "{}: {rest}": 1,
-    "{} · {} / {} r{}": 1
-  },
-  "crates/app/src/issue_report.rs": {
-    "%{byte:02X}": 1,
-    "{ISSUE_URL}?title={}&body={}": 1,
-    "{ISSUE_URL}?title={}": 1,
-    "Undo moves wire ends\\n\\n{}": 1,
-    "{ISSUE_URL}?title=Crash%20%26%20burn&body=Line%20one%0Aline%20two": 1,
-    "{ISSUE_URL}?title=Crash": 1,
-    "Screen: Home{notes}": 1,
-    "Screen: PCB{notes}": 1,
-    "## What happened\\n\\n{}\\n": 1,
-    "\\n## {heading}\\n\\n{}\\n": 1,
-    "\\n## Technical details\\n\\n```text\\n{}\\n```\\n": 1
-  },
-  "crates/app/src/library_editors/pin_table.rs": {
-    "{i},S{i:04},input,bank-{},{side},{}\\n": 1,
-    "Page 1 of {} · {} shown": 1,
-    "more than {} rows": 1,
-    "Selected file exceeds the {} KiB pin-table limit.": 2,
-    "{:.1} mm": 1,
-    "{number},SIG_{i}/ALT_{i},{etype},{unit},{side}\\n": 1,
-    "{i},PIN_{i},{etype},main,{side}\\n": 1
-  },
-  "crates/app/src/library_workspace/checks.rs": {
-    "{}/{} r{}": 1,
-    "A{}": 1,
-    "acme/tps62130-rgt-{:04} r1": 1,
-    "first {}": 1,
-    "{omitted} more": 1
-  },
-  "crates/app/src/native_sources/tests.rs": {
-    "{path}: unsupported native item path": 1
-  },
-  "crates/app/src/net_inspector.rs": {
-    "{} · {pins}": 1,
-    "{page} · {name}": 1,
-    "{page} · {name} — {}": 1,
-    "2 · {long_name} — global label, hierarchical label": 1,
-    "{row_label} · 1 part pin on this sheet": 1
-  },
-  "crates/app/src/render_workspace/native.rs": {
-    "Change color for layer {name}": 1,
-    "Show layer {name}": 3
-  },
-  "crates/app/src/render_workspace/raytrace.rs": {
-    "{name} #{r:02X}{g:02X}{b:02X}": 1
-  },
-  "crates/app/src/schematic_canvas/tests.rs": {
-    "(pin passive line (at {x} {y:.2} {angle}) (length 2.54) (name \\\"P{n}\\\" {font}) (number \\\"{n}\\\" {font}))\\n": 1
-  },
-  "crates/app/src/schematic_canvas/wires.rs": {
-    "{} ({pins} {})": 1
-  },
-  "crates/app/src/sheet_text.rs": {
-    "X: {e}": 1,
-    "Y: {e}": 1
-  },
-  "crates/app/src/tests/annotation_review.rs": {
-    "R? → R2 · {}": 5,
-    "R? · {name} is locked and stays unnumbered.": 1,
-    "C? → C1 · {}": 2,
-    "D? → D1 · {}": 3,
-    "Current sheet: {}": 1
-  },
-  "crates/app/src/tests/component_table.rs": {
-    "{reference}: another component is already R9": 1
-  },
-  "crates/app/src/tests/issue_report.rs": {
-    "PCBCraft {}": 2,
-    "Screen: {title}\\n": 1
-  },
-  "crates/app/src/wire_cleanup.rs": {
-    "{n} {}": 1
-  },
-  "crates/chrome/src/library_workspace.rs": {
-    "row_badge:lock:{NAME}": 1
   }
 }

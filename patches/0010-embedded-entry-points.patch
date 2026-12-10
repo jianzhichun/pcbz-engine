@@ -7,7 +7,7 @@
 # status bar drops "Local MCP enabled". Guards only: nothing changes when the flag is false.
 
 diff --git a/crates/app/src/assistant/settings.rs b/crates/app/src/assistant/settings.rs
-index c5824c58..a76f61ef 100644
+index 5d60991..a37fe99 100644
 --- a/crates/app/src/assistant/settings.rs
 +++ b/crates/app/src/assistant/settings.rs
 @@ -116,6 +116,13 @@ impl Assistant {
@@ -25,7 +25,7 @@ index c5824c58..a76f61ef 100644
          if self.settings.show_features {
              self.ensure_detection(ui.ctx());
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index c9a59a85..33b43d15 100644
+index c9a59a8..33b43d1 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -8,6 +8,11 @@
@@ -59,10 +59,10 @@ index c9a59a85..33b43d15 100644
              embedded: true,
              ..Self::default()
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index d80768d7..50d3d2b6 100644
+index ec661cb..5695d60 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -1785,7 +1785,7 @@ impl PcbApp {
+@@ -2039,7 +2039,7 @@ impl PcbApp {
                      ui.label(dim(text)).on_hover_text("Pointer position on the grid");
                  }
                  #[cfg(not(target_arch = "wasm32"))]
@@ -70,8 +70,8 @@ index d80768d7..50d3d2b6 100644
 +                if self.live_control.is_some() && !self.embedded {
                      ui.label(dim("Local MCP enabled"));
                  }
-             },
-@@ -2876,6 +2876,12 @@ impl PcbApp {
+                 // Laid out with the right end, so a long name or hint truncates before it rather than hide it.
+@@ -3164,6 +3164,12 @@ impl PcbApp {
      /// Synthetic input may still revoke the endpoint or close this dialog.
      #[cfg(not(target_arch = "wasm32"))]
      fn local_mcp_dialog(&mut self, ctx: &egui::Context, mut error: Option<String>, mut copied: bool) {
@@ -85,10 +85,10 @@ index d80768d7..50d3d2b6 100644
          let dismissed = shell::dialog(ctx, "local_mcp", "Connect AI assistants", |ui| {
              if let Some(control) = &self.live_control {
 diff --git a/crates/app/src/unsaved.rs b/crates/app/src/unsaved.rs
-index 29d20d9a..ae1f302b 100644
+index fc132d6..d98b957 100644
 --- a/crates/app/src/unsaved.rs
 +++ b/crates/app/src/unsaved.rs
-@@ -62,6 +62,12 @@ impl PcbApp {
+@@ -66,6 +66,12 @@ impl PcbApp {
      /// Carry out `then` at once when nothing unsaved would be lost, otherwise ask first.
      /// Displacing a remap form retires its review without editing either document.
      pub(crate) fn unless_unsaved(&mut self, then: Then, ctx: &egui::Context) {

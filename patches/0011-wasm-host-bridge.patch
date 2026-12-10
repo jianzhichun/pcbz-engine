@@ -18,7 +18,7 @@
 # pcbz_host_open, pcbz_host_save, pcbz_host_command, pcbz_host_status.
 
 diff --git a/apps/pcbcraft-web/src/main.rs b/apps/pcbcraft-web/src/main.rs
-index 79e786e6..6ef2abd8 100644
+index 79e786e..6ef2abd 100644
 --- a/apps/pcbcraft-web/src/main.rs
 +++ b/apps/pcbcraft-web/src/main.rs
 @@ -43,6 +43,36 @@ pub fn pcbcraft_fill_worker(request: &str, progress: &js_sys::Function) -> Strin
@@ -60,7 +60,7 @@ index 79e786e6..6ef2abd8 100644
      eprintln!("pcbcraft-web only runs in a browser. Build it with `trunk build --release` from apps/pcbcraft-web.");
 diff --git a/crates/app/src/host.rs b/crates/app/src/host.rs
 new file mode 100644
-index 00000000..52b4cb52
+index 0000000..52b4cb5
 --- /dev/null
 +++ b/crates/app/src/host.rs
 @@ -0,0 +1,92 @@
@@ -158,10 +158,10 @@ index 00000000..52b4cb52
 +}
 \ No newline at end of file
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 50d3d2b6..fa7f974b 100644
+index 5695d60..e4c7b81 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -49,6 +49,8 @@ mod field_actions;
+@@ -57,6 +57,8 @@ mod field_actions;
  mod footprint_assignment;
  mod hierarchy;
  mod home;
@@ -170,7 +170,7 @@ index 50d3d2b6..fa7f974b 100644
  mod inline_text;
  mod inspection_selection;
  mod issue_report;
-@@ -2977,6 +2979,56 @@ impl PcbApp {
+@@ -3265,6 +3267,56 @@ impl PcbApp {
          self.frame_inner(ui, false);
      }
  
@@ -227,7 +227,7 @@ index 50d3d2b6..fa7f974b 100644
      /// Adopt project file results and handle Close before considering a timed Save, even in
      /// a logic-only native pass. Repaint hosts when adoption or finishing a job changes them.
      fn project_file_tick(&mut self, ctx: &egui::Context) {
-@@ -3031,6 +3083,10 @@ impl PcbApp {
+@@ -3346,6 +3398,10 @@ impl PcbApp {
      /// path uses the same monotonic clock as logic-only passes; embedded hosts use input time.
      fn frame_inner(&mut self, ui: &mut Ui, _native_framework: bool) {
          let ctx = ui.ctx().clone();
@@ -237,12 +237,12 @@ index 50d3d2b6..fa7f974b 100644
 +        self.host_tick(&ctx);
          // Apply source availability before restored readers capture their catalog generation.
          self.sync_library_preferences();
-         self.poll_library_sources(&ctx);
+         #[cfg(not(target_arch = "wasm32"))]
 diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
-index 80eedfef..64845bd8 100644
+index c256d50..282e5d7 100644
 --- a/crates/app/src/project_files.rs
 +++ b/crates/app/src/project_files.rs
-@@ -413,6 +413,23 @@ impl ProjectFiles {
+@@ -571,6 +571,23 @@ impl ProjectFiles {
          Ok(())
      }
  
@@ -267,7 +267,7 @@ index 80eedfef..64845bd8 100644
      /// Browser exports of migrated files encode the current schema instead of reusing old bytes.
      pub(super) fn save(&mut self, session: &Session, encoding: Option<SaveFormat>, ctx: &egui::Context) -> Result<(), String> {
 diff --git a/crates/app/src/project_files/web.rs b/crates/app/src/project_files/web.rs
-index d1579cdf..6dd2b4b5 100644
+index b9e1a3b..0a7c9bc 100644
 --- a/crates/app/src/project_files/web.rs
 +++ b/crates/app/src/project_files/web.rs
 @@ -14,6 +14,8 @@ use super::{Outcome, Saved, Upgrades, download};

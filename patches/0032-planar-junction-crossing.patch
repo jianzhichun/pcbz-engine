@@ -10,10 +10,10 @@
 # circles that do not meet) the end whose curve passes closer moves, as before.
 # Drop when: upstream's read() closes such junctions (re-run acceptance/pour-corpus without this patch).
 diff --git a/crates/geometry/src/planar/kernel.rs b/crates/geometry/src/planar/kernel.rs
-index df6b362e..6aca94e0 100644
+index 391f818..4759aa0 100644
 --- a/crates/geometry/src/planar/kernel.rs
 +++ b/crates/geometry/src/planar/kernel.rs
-@@ -139,6 +139,16 @@ fn close(lp: &mut Loop2, within: f64) {
+@@ -205,6 +205,16 @@ fn close(lp: &mut Loop2, within: f64) {
          if gap <= TOLERANCE_MM || gap > within {
              continue;
          }
@@ -30,7 +30,7 @@ index df6b362e..6aca94e0 100644
          if off_curve(&lp.segs[i], start) <= off_curve(&lp.segs[j], end) {
              lp.segs[i] = moved(lp.segs[i], start, false);
          } else {
-@@ -147,6 +157,73 @@ fn close(lp: &mut Loop2, within: f64) {
+@@ -213,6 +223,73 @@ fn close(lp: &mut Loop2, within: f64) {
      }
  }
  

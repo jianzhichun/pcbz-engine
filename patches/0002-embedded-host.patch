@@ -1,6 +1,6 @@
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
 new file mode 100644
-index 00000000..f763ff64
+index 0000000..f763ff6
 --- /dev/null
 +++ b/crates/app/src/embedded.rs
 @@ -0,0 +1,58 @@
@@ -63,15 +63,15 @@ index 00000000..f763ff64
 +    }
 +}
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 9cd88eba..af83f2f2 100644
+index 7b463e7..c3588c2 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -42,6 +42,8 @@ mod editor_layout;
+@@ -49,6 +49,8 @@ mod editor_layout;
  mod editor_view;
  mod editor_windows;
  mod editor_workspace;
 +#[cfg(not(target_arch = "wasm32"))]
 +mod embedded;
+ mod example_projects;
  mod external_clipboard;
  mod field_actions;
- mod footprint_assignment;

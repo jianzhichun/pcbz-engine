@@ -1,0 +1,1587 @@
+# PCBZ patch 0033: Chinese for the interface text upstream added between 2f8bd69b6 and v0.2.0 (voltage-drop trial, pin list/table,
+# library publishing, desktop update, screenshots, examples, dialog report, command search...). Literals go through tr_label,
+# display templates through i18n::format with dynamic.* keys; catalogs grow by these entries. Test fixtures, URLs and protocol
+# ids stay English and are listed in engine-build/scripts/i18n_non_ui.json. Gate: i18n_check.py --max-english 0.
+
+diff --git a/crates/app/src/board_update.rs b/crates/app/src/board_update.rs
+index 6b47506..72e3116 100644
+--- a/crates/app/src/board_update.rs
++++ b/crates/app/src/board_update.rs
+@@ -502,7 +502,7 @@ fn report_entries(preview: &BoardUpdatePreview<'_>) -> Vec<ReportRow> {
+                 rows.extend(pads.iter().map(|pad| {
+                     ReportRow::new(
+                         form::Kind::Error,
+-                        format!("Reset the board-local override on {label} (footprint-{footprint}) pad {pad} in Pad Properties."),
++                        pcbcraft_chrome::i18n::format("dynamic.reset_the_board_local_override_on_footpr_f079b70", &[("label", &format!("{}", label)), ("footprint", &format!("{}", footprint)), ("pad", &format!("{}", pad))]),
+                         [*component],
+                         None,
+                     )
+diff --git a/crates/app/src/board_voltage_drop.rs b/crates/app/src/board_voltage_drop.rs
+index 82154b3..1bb6193 100644
+--- a/crates/app/src/board_voltage_drop.rs
++++ b/crates/app/src/board_voltage_drop.rs
+@@ -48,9 +48,9 @@ impl Pad {
+         if self.reference.is_empty()
+             || candidates.iter().any(|pad| self.target != pad.target && self.reference == pad.reference && self.target.pad == pad.target.pad)
+         {
+-            return format!("{} · pad {} ({})", self.reference, self.target.pad, self.target.footprint);
++            return pcbcraft_chrome::i18n::format("dynamic.pad_c51344b", &[("arg1", &self.reference), ("arg2", &self.target.pad), ("arg3", &self.target.footprint)]);
+         }
+-        format!("{} · pad {}", self.reference, self.target.pad)
++        pcbcraft_chrome::i18n::format("dynamic.pad_b7232c6", &[("arg1", &self.reference), ("arg2", &self.target.pad)])
+     }
+ 
+     /// Cosmetic annotation changes do not invalidate a trial, but terminal/placement changes do.
+@@ -108,7 +108,7 @@ impl Opening {
+     /// Capture the context through the same public command used by the agent, with explicit board.
+     fn prepare(self, session: &mut Session, track: Uuid) -> Result<Preparation, String> {
+         let value = session.execute(CONTEXT, &json!({"board":self.board.board,"track":track})).map_err(|error| error.to_string())?;
+-        let mut prepared: Preparation = serde_json::from_value(value).map_err(|error| format!("Invalid voltage-drop context: {error}"))?;
++        let mut prepared: Preparation = serde_json::from_value(value).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.invalid_voltage_drop_context_948d42f", &[("error", &error.to_string())]))?;
+         if prepared.revision != session.revision()
+             || prepared.voltage_drop_context.board != self.board
+             || prepared.voltage_drop_context.track != track
+@@ -164,7 +164,7 @@ impl Draft {
+         };
+         let context = &self.prepared.voltage_drop_context;
+         if self.loads.is_empty() || self.loads.len() > MAX_LOADS {
+-            return Err(format!("Choose 1 to {MAX_LOADS} load pads."));
++            return Err(pcbcraft_chrome::i18n::format("dynamic.choose_1_to_load_pads_1123a0d", &[("MAX_LOADS", &MAX_LOADS.to_string())]));
+         }
+         let mut seen = std::collections::BTreeSet::from([source]);
+         let mut loads = Vec::with_capacity(self.loads.len());
+@@ -172,15 +172,15 @@ impl Draft {
+             if !seen.insert(&load.pad) {
+                 return Err("The source and each load must use a different pad.".into());
+             }
+-            let label = format!("{} current", self.pad_label(&load.pad));
++            let label = pcbcraft_chrome::i18n::format("dynamic.current_fca5b68", &[("arg1", &self.pad_label(&load.pad))]);
+             loads.push(json!({"target":load.pad,"current":input(Quantity::Current, &load.current, &label, false)?}));
+         }
+         let mut params = json!({
+             "board":self.opening.board.board, "target":context.net.target, "source":source,
+-            "loads":loads, "temperature_rise":input(Quantity::Temperature, &self.rise, "Trial rise", true)?,
++            "loads":loads, "temperature_rise":input(Quantity::Temperature, &self.rise, pcbcraft_chrome::i18n::tr_label("Trial rise"), true)?,
+         });
+         if !self.budget.trim().is_empty() {
+-            params["max_drop"] = input(Quantity::Voltage, &self.budget, "Drop limit", true)?;
++            params["max_drop"] = input(Quantity::Voltage, &self.budget, pcbcraft_chrome::i18n::tr_label("Drop limit"), true)?;
+         }
+         Ok(params)
+     }
+@@ -189,15 +189,19 @@ impl Draft {
+     fn pad_label(&self, address: &PadAddress) -> String {
+         let pads = &self.prepared.voltage_drop_context.pads;
+         pads.binary_search_by(|pad| pad.target.cmp(address))
+-            .map_or_else(|_| format!("{} · pad {}", address.footprint, address.pad), |index| pads[index].label(pads))
++            .map_or_else(|_| pcbcraft_chrome::i18n::format("dynamic.pad_b7232c6", &[("arg1", &address.footprint), ("arg2", &address.pad)]), |index| pads[index].label(pads))
+     }
+ }
+ 
+ /// Validate display text with the shared canonical SI parser, then apply the command's sign rule.
+ fn input(kind: Quantity, text: &str, label: &str, positive: bool) -> Result<Value, String> {
+-    let value = kind.parse(text).map_err(|error| format!("{label}: {error}"))?;
++    let value = kind.parse(text).map_err(|error| pcbcraft_chrome::i18n::format("dynamic._946a665", &[("label", label), ("error", &error.to_string())]))?;
+     if value.value().starts_with('-') || positive && value.value() == "0" {
+-        return Err(format!("{label} must be {}.", if positive { "positive" } else { "nonnegative" }));
++        return Err(if positive {
++            pcbcraft_chrome::i18n::format("dynamic.must_be_positive_b7dfe21", &[("label", label)])
++        } else {
++            pcbcraft_chrome::i18n::format("dynamic.must_be_nonnegative_2ec3639", &[("label", label)])
++        });
+     }
+     Ok(json!({"value":value.value(),"unit":value.unit()}))
+ }
+@@ -345,7 +349,7 @@ impl Report {
+     /// Validate the returned identity and role order before any result can navigate the board.
+     fn parse(value: Value, draft: &Draft) -> Result<Self, String> {
+         let Answer { revision, voltage_drop: report } =
+-            serde_json::from_value(value).map_err(|error| format!("Invalid voltage-drop report: {error}"))?;
++            serde_json::from_value(value).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.invalid_voltage_drop_report_772d76e", &[("error", &error.to_string())]))?;
+         if report.version != 1
+             || report.board != draft.opening.board
+             || revision != draft.prepared.revision
+@@ -527,7 +531,7 @@ impl Card {
+                     close = controls::named_button(ui, true, "Close", format!("{scope}:close")).clicked();
+                 });
+                 if let Some(notice) = &self.notice {
+-                    ui.label(shell::error(notice));
++                    ui.label(shell::error(pcbcraft_chrome::i18n::tr_label(notice)));
+                 }
+                 let change = self.draft.is_some();
+                 if controls::named_button(
+@@ -536,22 +540,22 @@ impl Card {
+                     if change { "Change trial from selection" } else { "Start trial from selection" },
+                     format!("{scope}:rebind"),
+                 )
+-                .on_hover_text("Keep conditions if the selected track is on the same net and the pad assignments are unchanged.")
++                .on_hover_text(pcbcraft_chrome::i18n::tr_label("Keep conditions if the selected track is on the same net and the pad assignments are unchanged."))
+                 .clicked()
+                 {
+                     action = Action::Rebind;
+                 }
+                 let Some(draft) = &mut self.draft else {
+-                    ui.label("Select one unlocked straight track to start a trial.");
++                    ui.label(pcbcraft_chrome::i18n::tr_label("Select one unlocked straight track to start a trial."));
+                     return;
+                 };
+-                ui.strong(draft.prepared.voltage_drop_context.net.name.as_deref().unwrap_or("Unnamed net"));
++                ui.strong(draft.prepared.voltage_drop_context.net.name.as_deref().unwrap_or(pcbcraft_chrome::i18n::tr_label("Unnamed net")));
+                 if !self.conditions
+                     && let Some(source) = &draft.source
+                 {
+-                    ui.label(shell::dim(format!("Source: {} · trial rise {}", draft.pad_label(source), draft.rise)));
++                    ui.label(shell::dim(pcbcraft_chrome::i18n::format("dynamic.source_trial_rise_1168571", &[("arg1", &draft.pad_label(source)), ("arg2", &draft.rise)])));
+                 } else {
+-                    ui.label(shell::dim(format!("{} load(s) · trial rise {}", draft.loads.len(), draft.rise)));
++                    ui.label(shell::dim(pcbcraft_chrome::i18n::format("dynamic.load_s_trial_rise_384649c", &[("arg1", &draft.loads.len().to_string()), ("arg2", &draft.rise)])));
+                 }
+                 if controls::named_button(
+                     ui,
+@@ -572,7 +576,7 @@ impl Card {
+                 if let Some(report) = &self.report {
+                     let current = report.revision == revision;
+                     if !current {
+-                        ui.label(shell::dim("Board changed. Run again to refresh these results."));
++                        ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("Board changed. Run again to refresh these results.")));
+                     }
+                     if let Some(id) = results(ui, draft, report, &mut self.object_page, &scope, |id| tracks.locate_availability(id, current)) {
+                         action = Action::Locate(id, revision);
+@@ -600,10 +604,10 @@ fn can_add_load(draft: &Draft) -> bool {
+ /// Compose editable conditions and the bounded pad chooser with named toolkit controls.
+ fn fields(ui: &mut Ui, draft: &mut Draft, picker: &mut Picker, scope: &str) -> bool {
+     let mut changed = false;
+-    let source = draft.source.as_ref().map_or_else(|| "Choose source…".into(), |source| format!("Source: {}", draft.pad_label(source)));
++    let source = draft.source.as_ref().map_or_else(|| "Choose source…".into(), |source| pcbcraft_chrome::i18n::format("dynamic.source_e706046", &[("arg1", &draft.pad_label(source))]));
+     let pads = &draft.prepared.voltage_drop_context.pads;
+     if pads.len() < 2 {
+-        ui.label("This net needs at least two accepted copper pads.");
++        ui.label(pcbcraft_chrome::i18n::tr_label("This net needs at least two accepted copper pads."));
+     }
+     if controls::named_button(ui, !pads.is_empty(), source, format!("{scope}:source")).clicked() {
+         *picker = Picker { role: Some(Choose::Source), ..Picker::default() };
+@@ -623,7 +627,7 @@ fn fields(ui: &mut Ui, draft: &mut Draft, picker: &mut Picker, scope: &str) -> b
+         changed = true;
+     }
+     if controls::named_button(ui, can_add_load(draft), "Add load…", format!("{scope}:add_load"))
+-        .on_disabled_hover_text("Each trial needs a separate pad for its source and supports up to 64 loads.")
++        .on_disabled_hover_text(pcbcraft_chrome::i18n::tr_label("Each trial needs a separate pad for its source and supports up to 64 loads."))
+         .clicked()
+     {
+         *picker = Picker { role: Some(Choose::Load), ..Picker::default() };
+@@ -643,7 +647,7 @@ fn fields(ui: &mut Ui, draft: &mut Draft, picker: &mut Picker, scope: &str) -> b
+     }
+     changed |= properties::named_text(ui, "Trial rise (K)", &mut draft.rise, format!("{scope}:rise")).changed();
+     changed |= properties::named_text(ui, "Limit (V)", &mut draft.budget, format!("{scope}:budget")).changed();
+-    ui.label(shell::dim("Enter a trial current for each chosen load (for example, 300 mA). Trial rise is an assumption, not a prediction. The drop limit is optional."));
++    ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("Enter a trial current for each chosen load (for example, 300 mA). Trial rise is an assumption, not a prediction. The drop limit is optional.")));
+     changed
+ }
+ 
+@@ -658,8 +662,8 @@ fn choose_pad(ui: &mut Ui, draft: &Draft, picker: &mut Picker, role: Choose, sco
+     );
+     ui.separator();
+     ui.label(match role {
+-        Choose::Source => "Source pad",
+-        Choose::Load => "Load pad",
++        Choose::Source => pcbcraft_chrome::i18n::tr_label("Source pad"),
++        Choose::Load => pcbcraft_chrome::i18n::tr_label("Load pad"),
+     });
+     let pads = &draft.prepared.voltage_drop_context.pads;
+     if pads.len() > PAGE && properties::named_text(ui, "Find pad", &mut picker.query, format!("{scope}:search")).changed() {
+@@ -717,38 +721,38 @@ fn results(
+     ui.separator();
+     if report.status != Status::Calculated {
+         ui.strong(match report.status {
+-            Status::Unknown => "Unknown",
+-            _ => "Unsupported",
++            Status::Unknown => pcbcraft_chrome::i18n::tr_label("Unknown"),
++            _ => pcbcraft_chrome::i18n::tr_label("Unsupported"),
+         });
+         for reason in &report.reasons {
+             ui.label(reason);
+         }
+         return None;
+     }
+-    ui.strong("Load drop");
++    ui.strong(pcbcraft_chrome::i18n::tr_label("Load drop"));
+     match report.budget {
+-        Some(_) => ui.label(shell::dim(format!("Trial drop limit: {}", draft.budget.trim()))),
+-        None => ui.label(shell::dim("No drop limit set.")),
++        Some(_) => ui.label(shell::dim(pcbcraft_chrome::i18n::format("dynamic.trial_drop_limit_a602f42", &[("arg1", draft.budget.trim())]))),
++        None => ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("No drop limit set."))),
+     };
+     for ((pad, range), load) in report.loads.iter().zip(&draft.loads) {
+         let current = Quantity::Current.parse(&load.current).map_or_else(|_| load.current.clone(), |value| value.display());
+         ui.label(format!("{} · {}: {}", draft.pad_label(pad), current, range.label()));
+         let assessment = range.assessment(report.budget);
+         if !assessment.is_empty() {
+-            ui.label(shell::dim(assessment));
++            ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label(assessment)));
+         }
+     }
+     ui.label(shell::dim(
+-        "Single-source DC tree · assumed temperature rise · vias use plating bounds · excludes pad and pin barrels. Run DRC separately.",
++        pcbcraft_chrome::i18n::tr_label("Single-source DC tree · assumed temperature rise · vias use plating bounds · excludes pad and pin barrels. Run DRC separately."),
+     ));
+     if report.objects.is_empty() {
+         return None;
+     }
+-    ui.strong("Copper objects");
++    ui.strong(pcbcraft_chrome::i18n::tr_label("Copper objects"));
+     if report.edges_omitted == 0 {
+-        ui.label(shell::dim("Edge drops summed per object, not a single load's path."));
++        ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("Edge drops summed per object, not a single load's path.")));
+     } else {
+-        ui.label(shell::dim(format!("{} solver edges not listed. Object totals and ranking are unavailable.", report.edges_omitted)));
++        ui.label(shell::dim(pcbcraft_chrome::i18n::format("dynamic.solver_edges_not_listed_object_totals_an_1ec4a3b", &[("arg1", &report.edges_omitted.to_string())])));
+     }
+     let scope = format!("{scope}:objects");
+     pager(ui, page, report.objects.len(), &scope);
+@@ -760,13 +764,17 @@ fn results(
+             Kind::Arc => "Arc",
+             Kind::ViaBarrel => "Via",
+         };
+-        let title = row.total.map_or_else(|| format!("{kind} {}", &identity[..8]), |total| format!("{kind} {} · {}", &identity[..8], total.label()));
++        let kind = pcbcraft_chrome::i18n::tr_label(kind);
++        let title = row.total.map_or_else(
++            || pcbcraft_chrome::i18n::format("dynamic._57eabcb", &[("kind", kind), ("arg1", &identity[..8])]),
++            |total| pcbcraft_chrome::i18n::format("dynamic._d4e7f30", &[("kind", kind), ("arg1", &identity[..8]), ("arg2", &total.label())]),
++        );
+         if row.kind == Kind::Track {
+             let availability = locate_availability(id);
+             let response = controls::named_button(ui, availability.is_ok(), title, format!("{scope}:locate:{}:{id}", report.revision));
+             let response = match availability {
+-                Ok(()) => response.on_hover_text("Select this line in the layout to inspect its Width"),
+-                Err(reason) => response.on_disabled_hover_text(reason),
++                Ok(()) => response.on_hover_text(pcbcraft_chrome::i18n::tr_label("Select this line in the layout to inspect its Width")),
++                Err(reason) => response.on_disabled_hover_text(pcbcraft_chrome::i18n::tr_label(reason)),
+             };
+             if response.clicked() {
+                 return Some(id);
+diff --git a/crates/app/src/command_search.rs b/crates/app/src/command_search.rs
+index 453e56e..fd6d936 100644
+--- a/crates/app/src/command_search.rs
++++ b/crates/app/src/command_search.rs
+@@ -220,14 +220,14 @@ impl PcbApp {
+                     }
+                 }
+                 if matches.is_empty() {
+-                    ui.label(shell::dim("No command matches"));
++                    ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("No command matches")));
+                 }
+             });
+             let note = if let Some(error) = &search.error {
+                 Some((shell::error(error.as_str()), error.clone()))
+             } else {
+                 search.entry(search.index).filter(|entry| typed(&search.query).is_some() && !entry.needs.is_empty()).map(|entry| {
+-                    let hint = format!("{} needs {}. Type the values as JSON, then press Enter.", entry.title, entry.needs.join(", "));
++                    let hint = pcbcraft_chrome::i18n::format("dynamic.needs_type_the_values_as_json_then_press_e012c59", &[("title", &format!("{}", entry.title)), ("needs", &format!("{}", entry.needs.join(", ")))]);
+                     (shell::dim(hint.as_str()), hint)
+                 })
+             };
+@@ -257,10 +257,10 @@ impl PcbApp {
+     fn pick_command(&mut self, ctx: &Context, mut search: Box<Search>, row: usize, keep_open: bool) {
+         let entry = search.entry(row).cloned();
+         let outcome = match (typed(&search.query), entry) {
+-            (Some((id, _)), None) => Err(format!("`{id}` is not a command")),
++            (Some((id, _)), None) => Err(pcbcraft_chrome::i18n::format("dynamic.is_not_a_command_b598b33", &[("id", &format!("{}", id))])),
+             (Some((id, values)), Some(entry)) => match serde_json::from_str::<Value>(values) {
+                 Ok(params) => self.run_searched_command(ctx, &entry, params),
+-                Err(error) => Err(format!("The values after `{id}` are not valid JSON: {error}")),
++                Err(error) => Err(pcbcraft_chrome::i18n::format("dynamic.the_values_after_are_not_valid_json_fdbc5f8", &[("id", &format!("{}", id)), ("error", &format!("{}", error))])),
+             },
+             (None, Some(entry)) if !entry.needs.is_empty() => {
+                 search.query = format!("{} {{", entry.id);
+diff --git a/crates/app/src/desktop_update/appimage.rs b/crates/app/src/desktop_update/appimage.rs
+index 9b6ca52..5795f58 100644
+--- a/crates/app/src/desktop_update/appimage.rs
++++ b/crates/app/src/desktop_update/appimage.rs
+@@ -53,7 +53,7 @@ impl Target {
+     fn inspect(path: PathBuf) -> Result<Self, String> {
+         let metadata = fs::symlink_metadata(&path).map_err(|error| error.to_string())?;
+         if !metadata.is_file() || metadata.permissions().mode() & 0o111 == 0 {
+-            return Err("The AppImage is not a regular executable file.".to_owned());
++            return Err(pcbcraft_chrome::i18n::tr_label("The AppImage is not a regular executable file.").to_owned());
+         }
+         verify_header(&mut File::open(&path).map_err(|error| error.to_string())?)?;
+         Ok(Self { path, original: Identity::from(&metadata) })
+@@ -61,11 +61,11 @@ impl Target {
+ 
+     /// Stage in the target directory so the verified image can be renamed atomically.
+     pub(super) fn stage(&self) -> Result<NamedTempFile, String> {
+-        let parent = self.path.parent().ok_or("The AppImage has no parent directory.")?;
++        let parent = self.path.parent().ok_or(pcbcraft_chrome::i18n::tr_label("The AppImage has no parent directory."))?;
+         tempfile::Builder::new()
+             .prefix(".pcbcraft-update-")
+             .tempfile_in(parent)
+-            .map_err(|error| format!("Could not stage the update beside the AppImage: {error}"))
++            .map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_stage_the_update_beside_the_ap_b218326", &[("error", &error.to_string())]))
+     }
+ 
+     /// Recheck identity under a lock and replace only after verification and file sync.
+@@ -75,18 +75,18 @@ impl Target {
+         verify_header(staged.as_file_mut())?;
+ 
+         let current = File::open(&self.path).map_err(|error| error.to_string())?;
+-        current.try_lock().map_err(|error| format!("Could not lock the current AppImage: {error}"))?;
++        current.try_lock().map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_lock_the_current_appimage_0e3f576", &[("error", &error.to_string())]))?;
+         let metadata = fs::symlink_metadata(&self.path).map_err(|error| error.to_string())?;
+         if !metadata.is_file()
+             || Identity::from(&metadata) != self.original
+             || Identity::from(&current.metadata().map_err(|error| error.to_string())?) != self.original
+         {
+-            return Err("The AppImage changed while the update was downloading. Reopen PCBcraft before retrying.".to_owned());
++            return Err(pcbcraft_chrome::i18n::tr_label("The AppImage changed while the update was downloading. Reopen PCBcraft before retrying.").to_owned());
+         }
+         let mode = metadata.permissions().mode() & 0o777;
+         staged.as_file().set_permissions(Permissions::from_mode(mode)).map_err(|error| error.to_string())?;
+         staged.as_file().sync_all().map_err(|error| error.to_string())?;
+-        staged.persist(&self.path).map_err(|error| format!("Could not replace the AppImage: {}", error.error))?;
++        staged.persist(&self.path).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_replace_the_appimage_ad6a255", &[("arg1", &error.error.to_string())]))?;
+         Ok(self.path)
+     }
+ }
+@@ -100,9 +100,9 @@ fn same_file(a: &Path, b: &Path) -> std::io::Result<bool> {
+ /// Require the ELF signature and type 2 AppImage marker.
+ fn verify_header(file: &mut File) -> Result<(), String> {
+     let mut header = [0; 11];
+-    file.read_exact(&mut header).map_err(|error| format!("Could not read the AppImage header: {error}"))?;
++    file.read_exact(&mut header).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_read_the_appimage_header_cbb6e6b", &[("error", &error.to_string())]))?;
+     if !header.starts_with(b"\x7fELF") || !header.ends_with(b"AI\x02") {
+-        return Err("The package is not a type 2 AppImage.".to_owned());
++        return Err(pcbcraft_chrome::i18n::tr_label("The package is not a type 2 AppImage.").to_owned());
+     }
+     Ok(())
+ }
+diff --git a/crates/app/src/desktop_update/mod.rs b/crates/app/src/desktop_update/mod.rs
+index 749c76e..5a43933 100644
+--- a/crates/app/src/desktop_update/mod.rs
++++ b/crates/app/src/desktop_update/mod.rs
+@@ -95,27 +95,27 @@ impl Updater {
+         let mut selected = None;
+         let busy = self.checking.is_some() || self.downloading.is_some();
+         let closing = shell::dialog(ctx, "desktop_updates", TITLE, |ui| {
+-            ui.label(format!("Running version {}", crate::display_version()));
++            ui.label(pcbcraft_chrome::i18n::format("dynamic.running_version_b9c30e0", &[("arg1", &crate::display_version().to_string())]));
+             if let Some(check) = &self.check {
+                 match check {
+                     Ok(Check::NoStable) => {
+-                        ui.label("No stable release has been published yet.");
++                        ui.label(pcbcraft_chrome::i18n::tr_label("No stable release has been published yet."));
+                     }
+                     Ok(Check::Current) => {
+-                        ui.label("You’re running the latest stable version or newer.");
++                        ui.label(pcbcraft_chrome::i18n::tr_label("You’re running the latest stable version or newer."));
+                     }
+                     Ok(Check::Available(release)) => selected = self.show_release(ui, release),
+                     Err(error) => {
+-                        ui.label(format!("Could not check for updates. {error}"));
++                        ui.label(pcbcraft_chrome::i18n::format("dynamic.could_not_check_for_updates_75efcbc", &[("error", &error.to_string())]));
+                     }
+                 }
+             } else {
+                 ui.spinner();
+-                ui.label("Checking GitHub for a stable release…");
++                ui.label(pcbcraft_chrome::i18n::tr_label("Checking GitHub for a stable release…"));
+             }
+             if self.downloading.is_some() {
+                 ui.spinner();
+-                ui.label("Preparing the selected package…");
++                ui.label(pcbcraft_chrome::i18n::tr_label("Preparing the selected package…"));
+             }
+             if let Some(message) = &self.message {
+                 match message {
+@@ -123,7 +123,7 @@ impl Updater {
+                         ui.label(message);
+                     }
+                     Err(error) => {
+-                        ui.label(format!("Could not update PCBcraft. {error}"));
++                        ui.label(pcbcraft_chrome::i18n::format("dynamic.could_not_update_pcbcraft_0875d0b", &[("error", &error.to_string())]));
+                     }
+                 }
+             }
+@@ -150,7 +150,7 @@ impl Updater {
+                 self.message = Some(download.message);
+             }
+             Some(None) => self.message = None,
+-            None => self.message = Some(Err("The download ended unexpectedly.".to_owned())),
++            None => self.message = Some(Err(pcbcraft_chrome::i18n::tr_label("The download ended unexpectedly.").to_owned())),
+         }
+         true
+     }
+@@ -176,7 +176,7 @@ impl Updater {
+     /// Consume a single completion so all app bars see the same release.
+     fn poll_check(&mut self) -> bool {
+         let Some(result) = completed(&mut self.checking) else { return false };
+-        self.finish_check(result.unwrap_or_else(|| Err("The update check ended unexpectedly.".to_owned())));
++        self.finish_check(result.unwrap_or_else(|| Err(pcbcraft_chrome::i18n::tr_label("The update check ended unexpectedly.").to_owned())));
+         true
+     }
+ 
+@@ -198,8 +198,8 @@ impl Updater {
+         if self.installed {
+             return None;
+         }
+-        ui.label(format!("PCBcraft {} is available.", release.version()));
+-        ui.hyperlink_to("Release notes", release.notes_url());
++        ui.label(pcbcraft_chrome::i18n::format("dynamic.pcbcraft_is_available_392ff57", &[("arg1", &release.version().to_string())]));
++        ui.hyperlink_to(pcbcraft_chrome::i18n::tr_label("Release notes"), release.notes_url());
+         let can_install = cfg!(target_os = "linux") && std::env::var_os("PCBCRAFT_APPIMAGE_INODE").is_some();
+         let enabled = self.downloading.is_none() && self.checking.is_none();
+         let mut any = false;
+@@ -214,14 +214,14 @@ impl Updater {
+                 selected = Some(Choice { package, name: name.clone(), install: true });
+             }
+             let label =
+-                if package == Package::Dmg { "Download and Open Disk Image…".to_owned() } else { format!("Download {}…", package.label()) };
++                if package == Package::Dmg { "Download and Open Disk Image…".to_owned() } else { pcbcraft_chrome::i18n::format("dynamic.download_aabc5b7", &[("arg1", &pcbcraft_chrome::i18n::tr_label(package.label()).to_string())]) };
+             let handle = format!("dialog:updates:download:{}", package.handle());
+             if named_button(ui, enabled, label, handle).clicked() {
+                 selected = Some(Choice { package, name, install: false });
+             }
+         }
+         if !any {
+-            ui.label("See the release notes for downloads for your system.");
++            ui.label(pcbcraft_chrome::i18n::tr_label("See the release notes for downloads for your system."));
+         }
+         selected
+     }
+@@ -235,10 +235,10 @@ impl Updater {
+             if choice.install {
+                 #[cfg(target_os = "linux")]
+                 let message = appimage::Target::running()
+-                    .ok_or_else(|| "The running AppImage could not be located. Download a fresh copy instead.".to_owned())
++                    .ok_or_else(|| pcbcraft_chrome::i18n::tr_label("The running AppImage could not be located. Download a fresh copy instead.").to_owned())
+                     .and_then(|target| install_image(release, &choice.name, target));
+                 #[cfg(not(target_os = "linux"))]
+-                let message = Err("In-place AppImage updates require Linux.".to_owned());
++                let message = Err(pcbcraft_chrome::i18n::tr_label("In-place AppImage updates require Linux.").to_owned());
+                 return Some(Download { installed: message.is_ok(), message });
+             }
+             let message = save_package(release, choice.package, &choice.name)?;
+@@ -257,12 +257,12 @@ fn install_image(release: Release, name: &str, target: appimage::Target) -> Resu
+     let mut staged = target.stage()?;
+     release.download(name, &mut staged)?;
+     target.replace(staged)?;
+-    Ok(format!("PCBcraft {} will run the next time you open this AppImage.", release.version()))
++    Ok(pcbcraft_chrome::i18n::format("dynamic.pcbcraft_will_run_the_next_time_you_open_52dbae0", &[("arg1", &release.version().to_string())]))
+ }
+ 
+ /// Prompt for a destination on the worker thread. Cancellation leaves no files behind.
+ fn save_package(release: Release, package: Package, name: &str) -> Option<ResultMessage> {
+-    let folder = rfd::FileDialog::new().set_title("Choose where to save the verified update").pick_folder()?;
++    let folder = rfd::FileDialog::new().set_title(pcbcraft_chrome::i18n::tr_label("Choose where to save the verified update")).pick_folder()?;
+     Some(save_to(release, package, name, folder))
+ }
+ 
+@@ -270,19 +270,19 @@ fn save_package(release: Release, package: Package, name: &str) -> Option<Result
+ fn save_to(release: Release, package: Package, name: &str, folder: PathBuf) -> ResultMessage {
+     let path = folder.join(name);
+     if path.try_exists().map_err(|error| error.to_string())? {
+-        return Err(format!("{} already exists. Choose a different folder.", path.display()));
++        return Err(pcbcraft_chrome::i18n::format("dynamic.already_exists_choose_a_different_folder_b22240b", &[("arg1", &path.display().to_string())]));
+     }
+-    let mut staged = tempfile::NamedTempFile::new_in(folder).map_err(|error| format!("Could not create a download file: {error}"))?;
++    let mut staged = tempfile::NamedTempFile::new_in(folder).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_create_a_download_file_4b42168", &[("error", &error.to_string())]))?;
+     release.download(name, &mut staged)?;
+-    staged.persist_noclobber(&path).map_err(|error| format!("Could not save {}: {}", path.display(), error.error))?;
++    staged.persist_noclobber(&path).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_save_421059d", &[("arg1", &path.display().to_string()), ("arg2", &error.error.to_string())]))?;
+ 
+     #[cfg(target_os = "macos")]
+     if package == Package::Dmg {
+         let opened = std::process::Command::new("/usr/bin/open").arg(&path).status().is_ok_and(|status| status.success());
+         if opened {
+-            return Ok("Disk image opened. Quit PCBcraft before replacing the app in Applications.".to_owned());
++            return Ok(pcbcraft_chrome::i18n::tr_label("Disk image opened. Quit PCBcraft before replacing the app in Applications.").to_owned());
+         }
+-        return Ok(format!("Verified disk image saved to {}. Open it to install the update.", path.display()));
++        return Ok(pcbcraft_chrome::i18n::format("dynamic.verified_disk_image_saved_to_open_it_to__62bebe8", &[("arg1", &path.display().to_string())]));
+     }
+ 
+     let next = match package {
+@@ -291,7 +291,7 @@ fn save_to(release: Release, package: Package, name: &str, folder: PathBuf) -> R
+         Package::AppImage => " Make it executable before launching it.",
+         Package::Dmg => "",
+     };
+-    Ok(format!("Verified download saved to {}.{next}", path.display()))
++    Ok(pcbcraft_chrome::i18n::format("dynamic.verified_download_saved_to_adf8af3", &[("arg1", &path.display().to_string()), ("next", pcbcraft_chrome::i18n::tr_label(next))]))
+ }
+ 
+ /// Start a single bounded reply channel and wake the dialog on completion or unwind.
+@@ -312,7 +312,7 @@ fn run<T: Send + 'static>(ctx: &Context, name: &str, work: impl FnOnce() -> T +
+             let sender = send;
+             let _ = sender.send(work());
+         })
+-        .map_err(|error| format!("Could not start the update worker: {error}"))?;
++        .map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_start_the_update_worker_45e5794", &[("error", &error.to_string())]))?;
+     Ok(receive)
+ }
+ 
+diff --git a/crates/app/src/desktop_update/release.rs b/crates/app/src/desktop_update/release.rs
+index db4a225..d8df0ff 100644
+--- a/crates/app/src/desktop_update/release.rs
++++ b/crates/app/src/desktop_update/release.rs
+@@ -120,16 +120,16 @@ impl Release {
+ 
+     /// Compare canonical stable tags numerically and reject unexpected release metadata.
+     fn newer_than(&self, current: &Version) -> Result<bool, String> {
+-        let version = Version::parse(self.version()).map_err(|_| "The stable release has an invalid version.".to_owned())?;
++        let version = Version::parse(self.version()).map_err(|_| pcbcraft_chrome::i18n::tr_label("The stable release has an invalid version.").to_owned())?;
+         if self.draft || self.prerelease || !version.pre.is_empty() || !version.build.is_empty() || self.tag_name != format!("v{version}") {
+-            return Err("GitHub returned an unexpected stable release tag.".to_owned());
++            return Err(pcbcraft_chrome::i18n::tr_label("GitHub returned an unexpected stable release tag.").to_owned());
+         }
+         Ok(version.cmp_precedence(current).is_gt())
+     }
+ 
+     /// Stream the exact named asset into staging and verify it against the release manifest.
+     pub(super) fn download(&self, name: &str, staged: &mut NamedTempFile) -> Result<(), String> {
+-        let size = self.asset_size(name, MAX_PACKAGE).ok_or("The package is unavailable.")?;
++        let size = self.asset_size(name, MAX_PACKAGE).ok_or(pcbcraft_chrome::i18n::tr_label("The package is unavailable."))?;
+         let endpoint = format!("{WEB}/download/{}", self.tag_name);
+         let agent = agent(600);
+         let mut sums = download_response(&agent, &format!("{endpoint}/{SUMS}"))?;
+@@ -157,10 +157,10 @@ pub(super) fn check() -> Result<Check, String> {
+         StatusCode::NOT_FOUND => Ok(Check::NoStable),
+         StatusCode::OK => {
+             let reader = response.body_mut().with_config().limit(MAX_METADATA).reader();
+-            let release: Release = serde_json::from_reader(reader).map_err(|error| format!("Could not read release information: {error}"))?;
++            let release: Release = serde_json::from_reader(reader).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_read_release_information_14f6c78", &[("error", &error.to_string())]))?;
+             if release.newer_than(&current)? { Ok(Check::Available(release)) } else { Ok(Check::Current) }
+         }
+-        status => Err(format!("GitHub returned HTTP {}.", status.as_u16())),
++        status => Err(pcbcraft_chrome::i18n::format("dynamic.github_returned_http_8d62fae", &[("arg1", &status.as_u16().to_string())])),
+     }
+ }
+ 
+@@ -186,7 +186,7 @@ fn agent(seconds: u64) -> ureq::Agent {
+ fn get(agent: &ureq::Agent, url: &str) -> Result<Response<ureq::Body>, String> {
+     // A failed signed CDN request can include its temporary URL in the library's diagnostic.
+     // Keep that URL out of the user-visible error.
+-    agent.get(url).call().map_err(|_| "Could not connect to GitHub or read its response.".to_owned())
++    agent.get(url).call().map_err(|_| pcbcraft_chrome::i18n::tr_label("Could not connect to GitHub or read its response.").to_owned())
+ }
+ 
+ /// Follow only the release CDN redirect and require a complete successful HTTP response.
+@@ -195,14 +195,14 @@ fn download_response(agent: &ureq::Agent, url: &str) -> Result<Response<ureq::Bo
+     // GitHub sends versioned release downloads to its signed asset CDN. Follow at most one
+     // such redirect and only to the known HTTPS hosts.
+     if matches!(response.status(), StatusCode::FOUND | StatusCode::TEMPORARY_REDIRECT | StatusCode::SEE_OTHER) {
+-        let location = response.headers().get("location").and_then(|header| header.to_str().ok()).ok_or("GitHub sent a redirect without a URL.")?;
+-        let uri: Uri = location.parse().map_err(|_| "GitHub sent an invalid download URL.")?;
++        let location = response.headers().get("location").and_then(|header| header.to_str().ok()).ok_or(pcbcraft_chrome::i18n::tr_label("GitHub sent a redirect without a URL."))?;
++        let uri: Uri = location.parse().map_err(|_| pcbcraft_chrome::i18n::tr_label("GitHub sent an invalid download URL."))?;
+         if !trusted_cdn(&uri) {
+-            return Err("GitHub redirected the download to an unexpected host.".to_owned());
++            return Err(pcbcraft_chrome::i18n::tr_label("GitHub redirected the download to an unexpected host.").to_owned());
+         }
+         response = get(agent, location)?;
+     }
+-    if response.status() == StatusCode::OK { Ok(response) } else { Err(format!("Package download returned HTTP {}.", response.status().as_u16())) }
++    if response.status() == StatusCode::OK { Ok(response) } else { Err(pcbcraft_chrome::i18n::format("dynamic.package_download_returned_http_bac2356", &[("arg1", &response.status().as_u16().to_string())])) }
+ }
+ 
+ /// Check the exact authority and HTTPS scheme, excluding alternate ports and lookalikes.
+@@ -220,9 +220,9 @@ fn expected_digest(sums: &str, name: &str) -> Result<String, String> {
+         let (hash, file) = line.split_once(char::is_whitespace)?;
+         (file.trim_start().trim_start_matches('*') == name).then_some(hash)
+     });
+-    let digest = matches.next().ok_or_else(|| format!("{SUMS} does not list {name}."))?;
++    let digest = matches.next().ok_or_else(|| pcbcraft_chrome::i18n::format("dynamic.does_not_list_bdff467", &[("SUMS", &SUMS), ("name", &name)]))?;
+     if matches.next().is_some() || digest.len() != 64 || !digest.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+-        return Err(format!("{SUMS} contains an invalid or ambiguous checksum for {name}."));
++        return Err(pcbcraft_chrome::i18n::format("dynamic.contains_an_invalid_or_ambiguous_checksu_fa5ee47", &[("SUMS", &SUMS), ("name", &name)]));
+     }
+     Ok(digest.to_ascii_lowercase())
+ }
+@@ -238,18 +238,18 @@ fn copy_verified(reader: impl Read, mut output: impl Write, size: u64, digest: &
+             Ok(0) => break,
+             Ok(n) => n,
+             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+-            Err(error) => return Err(format!("Download was interrupted: {error}")),
++            Err(error) => return Err(pcbcraft_chrome::i18n::format("dynamic.download_was_interrupted_76abf74", &[("error", &error.to_string())])),
+         };
+         read += n as u64;
+         if read > size {
+-            return Err("The package is larger than the published size.".to_owned());
++            return Err(pcbcraft_chrome::i18n::tr_label("The package is larger than the published size.").to_owned());
+         }
+         let chunk = &bytes[..n];
+-        output.write_all(chunk).map_err(|error| format!("Could not write the package: {error}"))?;
++        output.write_all(chunk).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_write_the_package_bab7578", &[("error", &error.to_string())]))?;
+         hash.update(chunk);
+     }
+     if read != size || format!("{:x}", hash.finalize()) != digest {
+-        return Err("The download does not match the release checksum or size.".to_owned());
++        return Err(pcbcraft_chrome::i18n::tr_label("The download does not match the release checksum or size.").to_owned());
+     }
+     Ok(())
+ }
+diff --git a/crates/app/src/dialog_report.rs b/crates/app/src/dialog_report.rs
+index 7e68c58..e3af75d 100644
+--- a/crates/app/src/dialog_report.rs
++++ b/crates/app/src/dialog_report.rs
+@@ -78,26 +78,16 @@ impl Blocker {
+     /// library menu and command search, which have no target to click.
+     pub(crate) fn message(&self, command: &str) -> String {
+         match self {
+-            Self::Dialog(report) if report.kind == ADD_LIBRARY => format!(
+-                "The Add Library menu is open in window {window}. Press Escape to close the Add Library menu (`ui.key` in window {window}) before running `{command}`",
+-                window = report.window
+-            ),
+-            Self::Dialog(report) if report.kind == COMMAND_SEARCH => format!(
+-                "Command search is open in window {window}. Press Escape to close it (`ui.key` in window {window}) before running `{command}`",
+-                window = report.window
+-            ),
+-            Self::Dialog(DialogReport { dismiss: None, abandon: Some(operation), window, .. }) => format!(
+-                "A KiCad import is loading in window {window}; stop waiting for it with `file.abandon` and `operation` {operation}, or let it finish, before running `{command}`"
+-            ),
++            Self::Dialog(report) if report.kind == ADD_LIBRARY => pcbcraft_chrome::i18n::format("dynamic.the_add_library_menu_is_open_in_window_p_ae208c4", &[("window", &format!("{}", report.window)), ("command", &format!("{}", command))]),
++            Self::Dialog(report) if report.kind == COMMAND_SEARCH => pcbcraft_chrome::i18n::format("dynamic.command_search_is_open_in_window_press_e_74b61c4", &[("window", &format!("{}", report.window)), ("command", &format!("{}", command))]),
++            Self::Dialog(DialogReport { dismiss: None, abandon: Some(operation), window, .. }) => pcbcraft_chrome::i18n::format("dynamic.a_kicad_import_is_loading_in_window_stop_894334c", &[("window", &format!("{}", window)), ("operation", &format!("{}", operation)), ("command", &format!("{}", command))]),
+             Self::Dialog(report) => {
+-                let close = report.dismiss.as_deref().map_or_else(|| "close it".to_owned(), |handle| format!("close it (`{handle}`)"));
+-                format!("The {} dialog is open in window {}; {close} or finish it before running `{command}`", report.name(), report.window)
++                let close = report.dismiss.as_deref().map_or_else(|| pcbcraft_chrome::i18n::tr_label("close it").to_owned(), |handle| pcbcraft_chrome::i18n::format("dynamic.close_it_d056459", &[("handle", &format!("{}", handle))]));
++                pcbcraft_chrome::i18n::format("dynamic.the_dialog_is_open_in_window_or_finish_i_322faf6", &[("dialog", &format!("{}", report.name())), ("window", &format!("{}", report.window)), ("close", &format!("{}", close)), ("command", &format!("{}", command))])
+             }
+-            Self::FileOperation => format!(
+-                "A file operation is running in the editor; wait for it to finish, or release it with `file.abandon`, before running `{command}`"
+-            ),
++            Self::FileOperation => pcbcraft_chrome::i18n::format("dynamic.a_file_operation_is_running_in_the_edito_c6bc3d8", &[("command", &format!("{}", command))]),
+             Self::ProjectAction => {
+-                format!("The editor is waiting on a save decision or closing the project; finish that in the editor before running `{command}`")
++                pcbcraft_chrome::i18n::format("dynamic.the_editor_is_waiting_on_a_save_decision_90150d4", &[("command", &format!("{}", command))])
+             }
+         }
+     }
+diff --git a/crates/app/src/example_projects.rs b/crates/app/src/example_projects.rs
+index ce78249..f9721e7 100644
+--- a/crates/app/src/example_projects.rs
++++ b/crates/app/src/example_projects.rs
+@@ -69,8 +69,9 @@ impl Example {
+     ///
+     /// The archive decoder's or migration's message, which would mean the bundled file is broken.
+     pub(crate) fn decode(&self) -> Result<Arc<Project>, String> {
+-        let packed = decode_packed(self.bytes).map_err(|error| format!("Could not open the {} example: {error}", self.title))?;
+-        prepare_opened(packed.project).map_err(|error| format!("Could not open the {} example: {error}", self.title))
++        let open_error = |error: &dyn std::fmt::Display| pcbcraft_chrome::i18n::format("dynamic.could_not_open_the_example_6a971c6", &[("arg1", &self.title.to_string()), ("error", &error.to_string())]);
++        let packed = decode_packed(self.bytes).map_err(|error| open_error(&error))?;
++        prepare_opened(packed.project).map_err(|error| open_error(&error))
+     }
+ }
+ 
+diff --git a/crates/app/src/home.rs b/crates/app/src/home.rs
+index 2a702f2..098ef2d 100644
+--- a/crates/app/src/home.rs
++++ b/crates/app/src/home.rs
+@@ -106,9 +106,9 @@ impl PcbApp {
+     fn home_start(&self, ui: &mut Ui, action: &mut Option<Action>) {
+         home::heading(ui, "Start", "Create a schematic or PCB, or open a saved project.");
+         let open_caption = if IN_BROWSER {
+-            "Choose a .pc project file".to_owned()
++            pcbcraft_chrome::i18n::tr_label("Choose a .pc project file").to_owned()
+         } else {
+-            format!("Choose project.json or a .pc file ({})", ui.ctx().format_shortcut(&COMMAND_O))
++            pcbcraft_chrome::i18n::format("dynamic.choose_project_json_or_a_pc_file_fc92dbc", &[("shortcut", &format!("{}", ui.ctx().format_shortcut(&COMMAND_O)))])
+         };
+         let tiles = [
+             (
+@@ -210,7 +210,7 @@ impl PcbApp {
+         self.file_notice = None;
+         self.message = match crate::example_projects::find(id) {
+             Some(example) => self.files.open_example(example, self.session.revision(), ctx).err(),
+-            None => Some(format!("There is no example project `{id}`.")),
++            None => Some(pcbcraft_chrome::i18n::format("dynamic.there_is_no_example_project_32cfc07", &[("id", &format!("{}", id))])),
+         };
+     }
+ 
+diff --git a/crates/app/src/kicad_import_ui.rs b/crates/app/src/kicad_import_ui.rs
+index de72f95..d7ec2d9 100644
+--- a/crates/app/src/kicad_import_ui.rs
++++ b/crates/app/src/kicad_import_ui.rs
+@@ -66,7 +66,7 @@ impl PcbApp {
+                 Status::Loading => {
+                     ui.horizontal(|ui| {
+                         ui.spinner();
+-                        ui.label("Waiting for the file picker or import to finish.");
++                        ui.label(pcbcraft_chrome::i18n::tr_label("Waiting for the file picker or import to finish."));
+                     });
+                     if let Some(error) = &self.message {
+                         ui.label(shell::error(error.as_str()));
+@@ -74,9 +74,9 @@ impl PcbApp {
+                 }
+                 Status::Imported(report) => {
+                     if report.notes().next().is_none() {
+-                        ui.label("Project imported with no reported omissions or conversions.");
++                        ui.label(pcbcraft_chrome::i18n::tr_label("Project imported with no reported omissions or conversions."));
+                     } else {
+-                        ui.label("Omissions and conversions");
++                        ui.label(pcbcraft_chrome::i18n::tr_label("Omissions and conversions"));
+                         egui::ScrollArea::vertical().max_height(260.).show(ui, |ui| {
+                             for (note, count) in report.notes() {
+                                 ui.label(format!("{note} ({count}×)"));
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 0a58bdb..e67391b 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -298,7 +298,7 @@ fn utilities(ui: &mut Ui, width: f32, assistant: Option<(bool, bool)>, update: O
+     }
+     #[cfg(not(target_arch = "wasm32"))]
+     if let Some(version) = update {
+-        let tip = format!("PCBZ {version} is available");
++        let tip = pcbcraft_chrome::i18n::format("dynamic.pcbz_is_available_d0cc152", &[("version", &format!("{}", version))]);
+         let response = if width >= 740.0 {
+             menu::labeled_action(ui, MenuIcon::Download, "Update available").on_hover_text(tip)
+         } else {
+@@ -997,7 +997,7 @@ impl PcbApp {
+         match result {
+             Ok(control) => self.live_control = Some(control),
+             Err(error) => {
+-                let message = format!("Could not start the local MCP connection using {}: {error}", path.display());
++                let message = pcbcraft_chrome::i18n::format("dynamic.could_not_start_the_local_mcp_connection_ce98037", &[("path", &format!("{}", path.display())), ("error", &format!("{}", error))]);
+                 self.print_startup_failure(&message);
+                 self.message = Some(message);
+             }
+@@ -1943,7 +1943,7 @@ impl PcbApp {
+             ui,
+             |ui| {
+                 if let Some(location) = &location {
+-                    ui.label(dim(name)).on_hover_text(format!("Location: {location}"));
++                    ui.label(dim(name)).on_hover_text(pcbcraft_chrome::i18n::format("dynamic.location_ab2badc", &[("location", &format!("{}", location))]));
+                 } else {
+                     ui.label(dim(name));
+                 }
+@@ -3171,7 +3171,7 @@ impl PcbApp {
+                 let closing = shell::dialog(ctx, "about_dialog", "About PCBZ", |ui| {
+                     ui.label(pcbcraft_chrome::i18n::format("dynamic.product_version_6b32629", &[("version", &display_version())]));
+                     if let Some(revision) = BUILD_SHA {
+-                        ui.add(egui::Label::new(egui::RichText::new(format!("Commit {revision}")).monospace()).wrap().selectable(true));
++                        ui.add(egui::Label::new(egui::RichText::new(pcbcraft_chrome::i18n::format("dynamic.commit_cc96d11", &[("revision", &format!("{}", revision))])).monospace()).wrap().selectable(true));
+                     }
+                     ui.label(pcbcraft_chrome::i18n::tr_label("Electronics design for people and AI agents working together on the same board."));
+                     ui.label(dim(pcbcraft_chrome::i18n::tr_label("MIT OR Apache-2.0. Third-party notices are in ATTRIBUTION.md.")));
+diff --git a/crates/app/src/library_editors/pin_list.rs b/crates/app/src/library_editors/pin_list.rs
+index 5296d53..76c5599 100644
+--- a/crates/app/src/library_editors/pin_list.rs
++++ b/crates/app/src/library_editors/pin_list.rs
+@@ -168,8 +168,8 @@ impl Row {
+     /// An empty length keeps a pin without a native lead unchanged; a length on such a pin gives
+     /// it a default lead with the chosen style and orientation. Errors name the row's number.
+     fn primitive(&self, number: &str) -> Result<Primitive, String> {
+-        let label = if self.number.trim().is_empty() { "a new pin".to_owned() } else { format!("pin {}", self.number) };
+-        let length = |text: &str, what: &str| units::parse_length(text, Unit::Mm).map_err(|e| format!("{what} of {label}: {e}"));
++        let label = if self.number.trim().is_empty() { pcbcraft_chrome::i18n::tr_label("a new pin").to_owned() } else { pcbcraft_chrome::i18n::format("dynamic.pin_785a363", &[("arg1", &self.number)]) };
++        let length = |text: &str, what: &str| units::parse_length(text, Unit::Mm).map_err(|e| pcbcraft_chrome::i18n::format("dynamic.of_4dd9cd4", &[("what", what), ("label", &label), ("e", &e.to_string())]));
+         let at = Point { x_nm: length(&self.x, "X")?, y_nm: length(&self.y, "Y")? };
+         let (alternates, previous) = match &self.original {
+             Some(Primitive::Pin { alternates, appearance, .. }) => (alternates.clone(), appearance.clone()),
+@@ -270,7 +270,7 @@ impl Draft {
+         let unit = self.unit_filter.and_then(|index| self.units.get(index)).unwrap_or(&self.active_unit).clone();
+         let highest = self.rows.iter().filter_map(|row| row.number.trim().parse::<u64>().ok()).max();
+         let Some(number) = highest.map_or(Some(1), |n| n.checked_add(1)) else {
+-            self.error = Some(format!("Pin number {} is the highest possible number. Correct it before adding a pin.", u64::MAX));
++            self.error = Some(pcbcraft_chrome::i18n::format("dynamic.pin_number_is_the_highest_possible_numbe_e8bf8b9", &[("arg1", &u64::MAX.to_string())]));
+             return;
+         };
+         let number = number.to_string();
+@@ -353,7 +353,7 @@ impl Draft {
+                         changes.push(PinChange::Replace { unit: row.unit.clone(), object, primitive });
+                     }
+                     if targets.insert(before.clone(), number.into()).is_some_and(|other| other != number) {
+-                        return Err(format!("Pin {before} appears in several units; give it the same new number in each."));
++                        return Err(pcbcraft_chrome::i18n::format("dynamic.pin_appears_in_several_units_give_it_the_3f9e4e0", &[("before", &before.to_string())]));
+                     }
+                 }
+                 _ => {
+@@ -364,7 +364,7 @@ impl Draft {
+         }
+         let remaps: BTreeMap<String, String> = targets.into_iter().filter(|(before, after)| before != after).collect();
+         if let Some(number) = added.iter().find(|number| remaps.contains_key(*number) || remaps.values().any(|after| after == *number)) {
+-            return Err(format!("Pin {number} is being renumbered. Apply the renumbering first, then add the new pin."));
++            return Err(pcbcraft_chrome::i18n::format("dynamic.pin_is_being_renumbered_apply_the_renumb_1454947", &[("number", &number.to_string())]));
+         }
+         Ok((changes, remaps))
+     }
+@@ -417,7 +417,7 @@ impl Draft {
+         let Some(job) = &self.export_job else { return };
+         match job.try_recv() {
+             Ok(Ok(Some(name))) => {
+-                self.notice = Some(format!("Saved the pin table to {name}."));
++                self.notice = Some(pcbcraft_chrome::i18n::format("dynamic.saved_the_pin_table_to_83c5fdf", &[("name", &name.to_string())]));
+                 self.export_job = None;
+             }
+             Ok(Ok(None)) => self.export_job = None,
+@@ -448,7 +448,7 @@ impl Draft {
+             let outcome = match rfd::FileDialog::new().set_title("Save pin table").add_filter("CSV", &["csv"]).set_file_name("pins.csv").save_file() {
+                 Some(path) => std::fs::write(&path, text)
+                     .map(|()| Some(path.file_name().and_then(|name| name.to_str()).unwrap_or("the file").to_owned()))
+-                    .map_err(|error| format!("Could not save the pin table: {error}")),
++                    .map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_save_the_pin_table_ec80dd7", &[("error", &error.to_string())])),
+                 None => Ok(None),
+             };
+             let _ = send.send(outcome);
+@@ -456,7 +456,7 @@ impl Draft {
+         });
+         match spawned {
+             Ok(_) => self.export_job = Some(receive),
+-            Err(error) => self.error = Some(format!("Could not start the file dialog: {error}")),
++            Err(error) => self.error = Some(pcbcraft_chrome::i18n::format("dynamic.could_not_start_the_file_dialog_8250d2c", &[("error", &error.to_string())])),
+         }
+     }
+ }
+@@ -613,14 +613,14 @@ impl PcbApp {
+         let mut delete = None;
+         let form = pcbcraft_chrome::catalog::property_form_enabled(ctx, HANDLE, "Pin table", DIALOG_WIDTH, "OK", true, |ui| {
+             ui.horizontal_wrapped(|ui| {
+-                ui.label(format!("Pins: {count}"));
++                ui.label(pcbcraft_chrome::i18n::format("dynamic.pins_c68761a", &[("count", &count.to_string())]));
+                 ui.add_space(tokens.space_12);
+-                ui.label(format!("Numbers: {range}"));
++                ui.label(pcbcraft_chrome::i18n::format("dynamic.numbers_5748c82", &[("range", &range.to_string())]));
+                 ui.add_space(tokens.space_12);
+                 if duplicates.is_empty() {
+-                    ui.label("Duplicate numbers: none");
++                    ui.label(pcbcraft_chrome::i18n::tr_label("Duplicate numbers: none"));
+                 } else {
+-                    ui.label(shell::error(format!("Duplicate numbers: {}", duplicates.join(", "))));
++                    ui.label(shell::error(pcbcraft_chrome::i18n::format("dynamic.duplicate_numbers_9af2186", &[("arg1", &duplicates.join(", "))])));
+                 }
+             });
+             ui.horizontal(|ui| {
+@@ -648,7 +648,7 @@ impl PcbApp {
+                 }
+                 // Import replaces this dialog, so it waits until no table edit would be lost.
+                 import = controls::form_button(ui, !edited, "Import…", format!("{HANDLE}:import"))
+-                    .on_disabled_hover_text("Apply or cancel the table changes before importing.")
++                    .on_disabled_hover_text(pcbcraft_chrome::i18n::tr_label("Apply or cancel the table changes before importing."))
+                     .clicked();
+             });
+             let first = draft.first_column();
+@@ -694,7 +694,7 @@ impl PcbApp {
+             resorted = output.sorted || (ended.is_some() && ended == draft.sort.column());
+             added = output.added;
+             delete = output.deleted.and_then(|row| shown.get(row)).map(|&index| draft.rows[index].key);
+-            ui.label(shell::dim("OK applies the changes as one Undo step. Changed numbers of existing pins go to the pin remap review."));
++            ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("OK applies the changes as one Undo step. Changed numbers of existing pins go to the pin remap review.")));
+             if let Some(notice) = &draft.notice {
+                 ui.label(shell::dim(notice));
+             }
+diff --git a/crates/app/src/library_editors/pin_table.rs b/crates/app/src/library_editors/pin_table.rs
+index 1b2dc5b..9de4091 100644
+--- a/crates/app/src/library_editors/pin_table.rs
++++ b/crates/app/src/library_editors/pin_table.rs
+@@ -542,7 +542,7 @@ impl PcbApp {
+             });
+             if is_empty {
+                 // An empty field shows the expected columns as a table, as import dialogs do.
+-                ui.label(shell::dim("Expected columns, for example:"));
++                ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("Expected columns, for example:")));
+                 ui.allocate_ui(egui::vec2(ui.available_width(), EXAMPLE_HEIGHT), |ui| {
+                     ui.push_id("pin_table_example", |ui| {
+                         library_workspace::table(ui, &["Number", "Name", "Type", "Unit", "Side"], &example_rows(), |_| {});
+diff --git a/crates/app/src/library_editors/publishing.rs b/crates/app/src/library_editors/publishing.rs
+index 1746a50..2862cef 100644
+--- a/crates/app/src/library_editors/publishing.rs
++++ b/crates/app/src/library_editors/publishing.rs
+@@ -689,19 +689,17 @@ impl PcbApp {
+                     self.confirm_part_publication(request.document, &request.prepared);
+                     self.library_editors.publisher.recovery = None;
+                     // Confirm with the display name rather than the item ID and revision (#618).
+-                    let saved = format!(
+-                        "Saved {} to the library",
+-                        match &request.prepared {
+-                            Capture::Part(prepared) => prepared.record().name(),
+-                            Capture::Drawing(prepared) => prepared.item().name.as_str(),
+-                        }
+-                    );
++                    let saved_name = match &request.prepared {
++                        Capture::Part(prepared) => prepared.record().name().to_string(),
++                        Capture::Drawing(prepared) => prepared.item().name.to_string(),
++                    };
++                    let saved = pcbcraft_chrome::i18n::format("dynamic.saved_to_the_library_4191df7", &[("arg1", &saved_name)]);
+                     match self.adopt_published_source(&request.source, &request.path, request.generation, refresh) {
+                         Ok(()) => {
+                             if let Capture::Drawing(prepared) = &request.prepared {
+                                 self.queue_part_dependency_updates(prepared);
+                             }
+-                            format!("{saved}.")
++                            pcbcraft_chrome::i18n::format("dynamic.saved_to_the_library_620ae10", &[("arg1", &saved_name)])
+                         }
+                         Err(error) => pcbcraft_chrome::i18n::format("dynamic.refresh_failed_the_revision_is_saved_ref_a7d04aa", &[("saved", &format!("{}", saved)), ("error", &format!("{}", error))]),
+                     }
+@@ -846,9 +844,9 @@ impl PcbApp {
+         // published base, which is what the selected catalog revision is compared with.
+         let open_revision = doc.session.published().map_or(snapshot.revision, |address| address.revision);
+         let notice = if open_revision == selected_revision {
+-            format!("Switched to the open {noun}; its edits were kept.")
++            pcbcraft_chrome::i18n::format("dynamic.switched_to_the_open_its_edits_were_kept_a171d44", &[("noun", pcbcraft_chrome::i18n::tr_label(noun))])
+         } else {
+-            format!("Switched to the open {noun}, open at revision {}; its edits were kept.", open_revision)
++            pcbcraft_chrome::i18n::format("dynamic.switched_to_the_open_open_at_revision_it_7da4913", &[("noun", pcbcraft_chrome::i18n::tr_label(noun)), ("arg1", &open_revision.to_string())])
+         };
+         self.library_editors.focus(Some(id))?;
+         self.library_editors.notice_written = true;
+diff --git a/crates/app/src/library_workspace.rs b/crates/app/src/library_workspace.rs
+index cb7ce61..e3274a4 100644
+--- a/crates/app/src/library_workspace.rs
++++ b/crates/app/src/library_workspace.rs
+@@ -758,8 +758,9 @@ impl PcbApp {
+             let state = self.views.view(view).and_then(|v| v.library.as_ref()).ok_or("Choose a Library pane.")?;
+             let noun = tool.noun();
+             if state.project.is_some() || state.part_document.is_some() {
+-                return Err(format!(
+-                    "Choose Browse and a published {noun} in an external library. Delete {noun} applies to external folder libraries, not project pins."
++                return Err(pcbcraft_chrome::i18n::format(
++                    "dynamic.choose_browse_and_a_published_in_an_exte_90cb9f7",
++                    &[("noun", pcbcraft_chrome::i18n::tr_label(noun))],
+                 ));
+             }
+             let source = state.source.clone().ok_or("Select a library folder.")?;
+diff --git a/crates/app/src/live_control.rs b/crates/app/src/live_control.rs
+index 9bf3334..fe4b44c 100644
+--- a/crates/app/src/live_control.rs
++++ b/crates/app/src/live_control.rs
+@@ -1137,10 +1137,10 @@ impl PcbApp {
+                     let board = params["board"]
+                         .as_str()
+                         .and_then(|id| uuid::Uuid::parse_str(id).ok())
+-                        .map_or_else(|| "the active board".into(), |id| id.to_string());
+-                    let revision = params["expected_revision"].as_u64().map_or_else(|| "invalid revision".into(), |n| n.to_string());
+-                    let action = if command == pcbcraft_engine::SET_BOARD_SETUP { "Apply as one edit" } else { "Preview without editing" };
+-                    format!("{action}: complete Board Setup for {board}, revision {revision}.")
++                        .map_or_else(|| pcbcraft_chrome::i18n::tr_label("the active board").to_owned(), |id| id.to_string());
++                    let revision = params["expected_revision"].as_u64().map_or_else(|| pcbcraft_chrome::i18n::tr_label("invalid revision").to_owned(), |n| n.to_string());
++                    let action = if command == pcbcraft_engine::SET_BOARD_SETUP { pcbcraft_chrome::i18n::tr_label("Apply as one edit") } else { pcbcraft_chrome::i18n::tr_label("Preview without editing") };
++                    pcbcraft_chrome::i18n::format("dynamic.complete_board_setup_for_revision_8e24c5f", &[("action", &format!("{}", action)), ("board", &format!("{}", board)), ("revision", &format!("{}", revision))])
+                 } else {
+                     let params = request.body()["params"]["params"].to_string();
+                     if params == "null" { String::new() } else { params.chars().take(300).collect() }
+@@ -1359,13 +1359,11 @@ fn listen(
+ /// The typed reply for a deferred job that ran out of time: `cancelled`, naming the command and
+ /// the wait, with the wait in `details.wait_s`.
+ fn expired_reply(command: Option<&str>, wait: Duration) -> Value {
+-    let command = command.unwrap_or("The request");
++    let command = command.unwrap_or(pcbcraft_chrome::i18n::tr_label("The request"));
+     let seconds = wait.as_secs();
+     let failure = Failure::new(
+         ErrorCode::Cancelled,
+-        format!(
+-            "`{command}` did not finish within the editor's {seconds} s wait and was canceled; nothing changed. Retry when the editor is less busy."
+-        ),
++        pcbcraft_chrome::i18n::format("dynamic.did_not_finish_within_the_editor_s_s_wai_f974250", &[("command", &format!("{}", command)), ("seconds", &format!("{}", seconds))]),
+     )
+     .with_details(serde_json::Map::from_iter([("wait_s".into(), seconds.into())]));
+     failed_reply(&failure)
+diff --git a/crates/app/src/native_sources/items.rs b/crates/app/src/native_sources/items.rs
+index 860333a..a49d20a 100644
+--- a/crates/app/src/native_sources/items.rs
++++ b/crates/app/src/native_sources/items.rs
+@@ -177,7 +177,7 @@ impl PcbApp {
+     #[cfg(not(target_arch = "wasm32"))]
+     pub(crate) fn delete_library_item_dialog(&mut self, ctx: &egui::Context, mut draft: Draft) {
+         let noun = draft.plan.removal().noun();
+-        let title = format!("Delete {noun}");
++        let title = pcbcraft_chrome::i18n::format("dynamic.delete_85bdf8e", &[("noun", &format!("{}", pcbcraft_chrome::i18n::tr_label(noun)))]);
+         let action = pcbcraft_chrome::catalog::property_form_enabled(
+             ctx,
+             if noun == "symbol" { "delete_library_symbol" } else { "delete_library_part" },
+@@ -190,9 +190,9 @@ impl PcbApp {
+                 let revisions = if count == 1 { "revision" } else { "revisions" };
+                 ui.label(pcbcraft_chrome::i18n::format("dynamic.move_to_system_trash_this_removes_publis_fd25608", &[("arg1", &format!("{}", draft.plan.removal().name)), ("count", &format!("{}", count)), ("revisions", pcbcraft_chrome::i18n::tr_label(&format!("{}", revisions)))]));
+                 if noun == "symbol" {
+-                    ui.label("Existing projects keep their pinned copies. Parts, footprints and categories are kept.");
++                    ui.label(pcbcraft_chrome::i18n::tr_label("Existing projects keep their pinned copies. Parts, footprints and categories are kept."));
+                     ui.label(
+-                        "No part in a loaded library uses this symbol. PCBcraft can only check loaded libraries; parts in other libraries that use it will no longer find it.",
++                        pcbcraft_chrome::i18n::tr_label("No part in a loaded library uses this symbol. PCBcraft can only check loaded libraries; parts in other libraries that use it will no longer find it."),
+                     );
+                 } else {
+                     ui.label(pcbcraft_chrome::i18n::tr_label("Existing projects keep their pinned copies. Symbols, footprints and categories are kept."));
+@@ -243,7 +243,7 @@ impl PcbApp {
+             && owner != command
+             && matches!(phase, "cancel" | "confirm")
+         {
+-            return Err(format!("This deletion belongs to {owner}; use it to confirm or cancel."));
++            return Err(pcbcraft_chrome::i18n::format("dynamic.this_deletion_belongs_to_use_it_to_confi_401a9f2", &[("owner", &format!("{}", owner))]));
+         }
+         match phase {
+             "cancel" => {
+diff --git a/crates/app/src/output_setup.rs b/crates/app/src/output_setup.rs
+index 7f410d1..200cdec 100644
+--- a/crates/app/src/output_setup.rs
++++ b/crates/app/src/output_setup.rs
+@@ -188,7 +188,7 @@ fn form(ui: &mut Ui, draft: &mut Draft) {
+     });
+     ui.horizontal_wrapped(|ui| {
+         changed |= controls::checkbox(ui, &mut draft.content.assembly_layers, "Gerber X3 assembly layers").changed();
+-        ui.label(shell::dim("Component outlines and pin flashes, one file per populated side"));
++        ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("Component outlines and pin flashes, one file per populated side")));
+     });
+     ui.label(shell::dim(pcbcraft_chrome::i18n::tr_label("Gerber X2, optional X3 assembly layers and Excellon · millimeters")));
+     if changed {
+diff --git a/crates/app/src/part_documents.rs b/crates/app/src/part_documents.rs
+index 248d4f2..5b3fab3 100644
+--- a/crates/app/src/part_documents.rs
++++ b/crates/app/src/part_documents.rs
+@@ -127,9 +127,9 @@ impl PcbApp {
+         let open = self.library_editors.parts.get(&id).ok_or("Unknown part document.")?.session.record().reference().revision;
+         let noun = if matches!(record, Record::Orderable(_)) { "orderable" } else { "part" };
+         self.library_editors.notice = Some(if open == record.reference().revision {
+-            format!("Switched to the open {noun}; its edits were kept.")
++            pcbcraft_chrome::i18n::format("dynamic.switched_to_the_open_its_edits_were_kept_a171d44", &[("noun", pcbcraft_chrome::i18n::tr_label(noun))])
+         } else {
+-            format!("Switched to the open {noun}, open at revision {open}; its edits were kept.")
++            pcbcraft_chrome::i18n::format("dynamic.switched_to_the_open_open_at_revision_it_367ff57", &[("noun", pcbcraft_chrome::i18n::tr_label(noun)), ("open", &open.to_string())])
+         });
+         Ok(())
+     }
+diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
+index b01421f..fcde958 100644
+--- a/crates/app/src/project_files.rs
++++ b/crates/app/src/project_files.rs
+@@ -485,7 +485,7 @@ impl ProjectFiles {
+                     let _ = send.send(example.decode().map(Outcome::Example));
+                     ctx.request_repaint();
+                 })
+-                .map_err(|error| format!("Could not start opening the example: {error}"))?;
++                .map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_start_opening_the_example_4c994f3", &[("error", &format!("{}", error))]))?;
+         }
+         #[cfg(target_arch = "wasm32")]
+         {
+@@ -523,7 +523,7 @@ impl ProjectFiles {
+         let picked = (self.kicad_import_source.take(), self.kicad_import_schematic.take());
+         std::thread::Builder::new()
+             .name("pcbcraft-import-kicad".to_owned())
+-            .spawn(move || {
++            .spawn(pcbcraft_chrome::i18n::localized_job(move || {
+                 let result = (|| {
+                     use pcbcraft_storage::kicad;
+                     let (path, board, root) = match input {
+@@ -560,12 +560,12 @@ impl ProjectFiles {
+                     }
+                     kicad::import_project_with_schematic(&path, board.as_deref(), root.as_deref())
+                         .map(|data| Outcome::Imported { data, standalone_board: kicad::is_board_file(&path) })
+-                        .map_err(|error| format!("Could not import {}: {error}", path.display()))
++                        .map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_import_254488a", &[("path", &format!("{}", path.display())), ("error", &format!("{}", error))]))
+                 })();
+                 let _ = send.send(result);
+                 ctx.request_repaint();
+-            })
+-            .map_err(|error| format!("Could not start the KiCad import: {error}"))?;
++            }))
++            .map_err(|error| pcbcraft_chrome::i18n::format("dynamic.could_not_start_the_kicad_import_9693ac8", &[("error", &format!("{}", error))]))?;
+         self.import_cancel = Some(cancel);
+         self.job = Some(Job { receiver, revision, operation: "import_kicad", destination });
+         Ok(())
+diff --git a/crates/app/src/render_workspace/thumbnail.rs b/crates/app/src/render_workspace/thumbnail.rs
+index b97bb74..d6b00ec 100644
+--- a/crates/app/src/render_workspace/thumbnail.rs
++++ b/crates/app/src/render_workspace/thumbnail.rs
+@@ -74,7 +74,7 @@ impl Thumbnail {
+     fn build(board: BoardView<'_>) -> Result<ColorImage, String> {
+         let layers = scene::layers(board);
+         let detail = thumbnail_detail(board, &layers).ok_or("board exceeds the preview input budget")?;
+-        let (stock, thickness) = display_board(board, detail.chord_nm).map_err(|error| format!("board substrate: {error}"))?;
++        let (stock, thickness) = display_board(board, detail.chord_nm).map_err(|error| pcbcraft_chrome::i18n::format("dynamic.board_substrate_b4696b3", &[("error", &error.to_string())]))?;
+         let camera = Camera::default().looking_from(Vec3::new(0.27, -0.68, 1.0));
+         let (right, up, back) = camera.basis();
+         let project = |point: Vec3| Vec3::new(point.dot(right), -point.dot(up), point.dot(back));
+diff --git a/crates/app/src/selection_filters.rs b/crates/app/src/selection_filters.rs
+index 2833735..426dbc5 100644
+--- a/crates/app/src/selection_filters.rs
++++ b/crates/app/src/selection_filters.rs
+@@ -79,10 +79,10 @@ impl Filters {
+         }
+         let rows = self.rows(workspace);
+         if rows.iter().filter(|row| row.enabled).all(|row| !row.checked) {
+-            return Some("Every selection filter is off".into());
++            return Some(pcbcraft_chrome::i18n::tr_label("Every selection filter is off").into());
+         }
+         let names: Vec<String> = rows.iter().filter(|row| excluded.contains(row.key)).map(|row| row.label.to_lowercase()).collect();
+-        Some(format!("Selection filters exclude {}", names.join(", ")))
++        Some(pcbcraft_chrome::i18n::format("dynamic.selection_filters_exclude_dfce273", &[("names", &format!("{}", names.join(", ")))]))
+     }
+ 
+     /// Local/global annotations follow Labels; native power instances follow Symbols normally.
+diff --git a/crates/app/src/ui_automation.rs b/crates/app/src/ui_automation.rs
+index 1a6054e..bd9177a 100644
+--- a/crates/app/src/ui_automation.rs
++++ b/crates/app/src/ui_automation.rs
+@@ -978,7 +978,7 @@ pub(super) fn catalog() -> Vec<Value> {
+     ].into_iter().map(|(name,title,mut properties,mut required)| {
+         if matches!(name,"move"|"click"|"drag"|"key"|"text"|"scroll") { properties["window"]=json!({"type":"integer"});properties["layout"]=json!({"type":"integer"});required.push("window"); }
+         let summary = if name == "screenshot" {
+-            format!("{title}. Native live editor only; read-only. Window 0 only: detached editor windows are refused. Answers once the window has painted, with the PNG (longest side at most max_side pixels) and what it shows: the window rectangle in logical points, the display scale and, for a view, where model (0, 0) lies in the picture and its nm per pixel. MCP execute returns it as image content.")
++            pcbcraft_chrome::i18n::format("dynamic.native_live_editor_only_read_only_window_2b5bfc3", &[("title", &title.to_string())])
+         } else {
+             pcbcraft_chrome::i18n::format("dynamic.native_live_editor_only_input_returns_a__63586bb", &[("title", &format!("{}", title))])
+         };
+diff --git a/crates/app/src/ui_automation/screenshot.rs b/crates/app/src/ui_automation/screenshot.rs
+index 24d19be..0642829 100644
+--- a/crates/app/src/ui_automation/screenshot.rs
++++ b/crates/app/src/ui_automation/screenshot.rs
+@@ -223,7 +223,7 @@ impl PcbApp {
+         let (min, max) = SCREENSHOT_SIDES;
+         let max_side = query.max_side.unwrap_or(SCREENSHOT_DEFAULT_SIDE);
+         if !(min..=max).contains(&max_side) {
+-            return Err(format!("max_side must be from {min} to {max} pixels"));
++            return Err(pcbcraft_chrome::i18n::format("dynamic.max_side_must_be_from_to_pixels_afd4b78", &[("min", &min.to_string()), ("max", &max.to_string())]));
+         }
+         let host = HostId(query.window);
+         if !self.views.hosts.contains_key(&host) {
+@@ -246,7 +246,7 @@ impl PcbApp {
+             }
+         }
+         if self.automation.shots.in_flight() >= MAX_IN_FLIGHT {
+-            return Err(format!("{MAX_IN_FLIGHT} screenshots are already in progress; retry after one is answered"));
++            return Err(pcbcraft_chrome::i18n::format("dynamic.screenshots_are_already_in_progress_retr_7bc755b", &[("MAX_IN_FLIGHT", &MAX_IN_FLIGHT.to_string())]));
+         }
+         let shots = &mut self.automation.shots;
+         shots.next += 1;
+@@ -427,7 +427,7 @@ fn encode(image: &ColorImage, capture: &Capture) -> Result<Value, String> {
+     // Picture pixels per physical pixel of the crop, on each axis.
+     let (fx, fy) = (f64::from(out_w) / crop_w as f64, f64::from(out_h) / crop_h as f64);
+     let mut png = std::io::Cursor::new(Vec::new());
+-    picture.write_to(&mut png, image::ImageFormat::Png).map_err(|e| format!("Could not encode the screenshot: {e}"))?;
++    picture.write_to(&mut png, image::ImageFormat::Png).map_err(|e| pcbcraft_chrome::i18n::format("dynamic.could_not_encode_the_screenshot_6514af2", &[("e", &e.to_string())]))?;
+     let view = capture.view.as_ref().map(|view| {
+         let pixels_per_nm = view.points_per_nm * f64::from(scale);
+         json!({"id":view.view.0,
+@@ -440,7 +440,7 @@ fn encode(image: &ColorImage, capture: &Capture) -> Result<Value, String> {
+         "rect":[rect.min.x,rect.min.y,rect.width(),rect.height()],"width":out_w,"height":out_h,"view":view,
+         "mime_type":"image/png","png_base64":base64::engine::general_purpose::STANDARD.encode(png.into_inner())});
+     pcbcraft_mcp::live::check_reply_size(&reply)
+-        .map_err(|_| format!("The {out_w}×{out_h} screenshot exceeds the live reply limit; ask for a smaller max_side"))?;
++        .map_err(|_| pcbcraft_chrome::i18n::format("dynamic.the_screenshot_exceeds_the_live_reply_li_04d1dcc", &[("out_w", &out_w.to_string()), ("out_h", &out_h.to_string())]))?;
+     Ok(reply)
+ }
+ 
+diff --git a/crates/chrome/assets/shared-ui/en.json b/crates/chrome/assets/shared-ui/en.json
+index d426daf..a956b3d 100644
+--- a/crates/chrome/assets/shared-ui/en.json
++++ b/crates/chrome/assets/shared-ui/en.json
+@@ -140,7 +140,6 @@
+   "dynamic.changed_elsewhere_to_leaving_this_field__ed88592": "Changed elsewhere to “{external}”. Leaving this field saves your text instead.",
+   "dynamic.choose_156566e": "Choose {arg1}",
+   "dynamic.choose_a_new_filename_the_profile_was_no_73c6370": "Choose a new filename; the profile was not overwritten: {arg1}",
+-  "dynamic.choose_a_pc_project_file_8c3a0c5": "Choose a .pc project file ({arg1})",
+   "dynamic.choose_a_sheet_for_08b6910": "Choose a sheet for {arg1}.",
+   "dynamic.choose_item_r_02885c2": "Choose item {arg1}/{arg2} r{arg3}",
+   "dynamic.choose_net_176f869": "Choose net {arg1}",
+@@ -209,7 +208,6 @@
+   "dynamic.exact_power_input_unavailable_3dbcf91": "Exact power input {id} unavailable.",
+   "dynamic.expand_e3b0352": "Expand {title}",
+   "dynamic.file_operation_is_no_longer_running_9d616e5": "File operation {arg1} is no longer running.",
+-  "dynamic.finish_the_current_dialog_or_file_operat_479736b": "Finish the current dialog or file operation in the editor before running `{command}`",
+   "dynamic.finish_the_current_text_edit_before_runn_f9f6be3": "Finish the current text edit before running `{command}`",
+   "dynamic.fixed_528bf86": "{arg1} (fixed)",
+   "dynamic.footprint_a181455": "Footprint {arg1}",
+@@ -338,8 +336,6 @@
+   "dynamic.publish_57fbae8": "Publish {arg1}",
+   "dynamic.publish_again_to_verify_this_same_revisi_d13f043": "{error}. Publish again to verify this same revision without writing another.",
+   "dynamic.publish_to_9d59c67": "Publish to: {name}",
+-  "dynamic.published_r_039e671": "Published {arg1} · r{arg2}",
+-  "dynamic.published_r_164410d": "Published {arg1}/{arg2} r{arg3}",
+   "dynamic.published_r_e651aa1": "Published r{arg1} · {arg2}",
+   "dynamic.rectangle_57d0b17": "{arg1} rectangle",
+   "dynamic.refresh_failed_the_revision_is_saved_ref_a7d04aa": "{saved}. Refresh failed: {error}. The revision is saved; refresh the source without republishing.",
+@@ -644,5 +640,97 @@
+   "dynamic.bends_9aa89ee": "Bends: {arg1} → {arg2}",
+   "dynamic.crossings_3e8668c": "Crossings: {arg1} → {arg2}",
+   "dynamic.drawing_d06abf3": "{caption} drawing",
+-  "dynamic.net_label_61eb0fe": "Net label {name}"
++  "dynamic.net_label_61eb0fe": "Net label {name}",
++  "dynamic.invalid_voltage_drop_context_948d42f": "Invalid voltage-drop context: {error}",
++  "dynamic.choose_1_to_load_pads_1123a0d": "Choose 1 to {MAX_LOADS} load pads.",
++  "dynamic.current_fca5b68": "{arg1} current",
++  "dynamic.pad_b7232c6": "{arg1} · pad {arg2}",
++  "dynamic._946a665": "{label}: {error}",
++  "dynamic.must_be_positive_b7dfe21": "{label} must be positive.",
++  "dynamic.must_be_nonnegative_2ec3639": "{label} must be nonnegative.",
++  "dynamic.invalid_voltage_drop_report_772d76e": "Invalid voltage-drop report: {error}",
++  "dynamic.pad_c51344b": "{arg1} · pad {arg2} ({arg3})",
++  "dynamic.source_trial_rise_1168571": "Source: {arg1} · trial rise {arg2}",
++  "dynamic.load_s_trial_rise_384649c": "{arg1} load(s) · trial rise {arg2}",
++  "dynamic.source_e706046": "Source: {arg1}",
++  "dynamic.trial_drop_limit_a602f42": "Trial drop limit: {arg1}",
++  "dynamic.solver_edges_not_listed_object_totals_an_1ec4a3b": "{arg1} solver edges not listed. Object totals and ranking are unavailable.",
++  "dynamic._57eabcb": "{kind} {arg1}",
++  "dynamic._d4e7f30": "{kind} {arg1} · {arg2}",
++  "dynamic.pin_785a363": "pin {arg1}",
++  "dynamic.of_4dd9cd4": "{what} of {label}: {e}",
++  "dynamic.pin_number_is_the_highest_possible_numbe_e8bf8b9": "Pin number {arg1} is the highest possible number. Correct it before adding a pin.",
++  "dynamic.pin_appears_in_several_units_give_it_the_3f9e4e0": "Pin {before} appears in several units; give it the same new number in each.",
++  "dynamic.pin_is_being_renumbered_apply_the_renumb_1454947": "Pin {number} is being renumbered. Apply the renumbering first, then add the new pin.",
++  "dynamic.saved_to_the_library_4191df7": "Saved {arg1} to the library",
++  "dynamic.saved_to_the_library_620ae10": "Saved {arg1} to the library.",
++  "dynamic.could_not_save_the_pin_table_ec80dd7": "Could not save the pin table: {error}",
++  "dynamic.could_not_start_the_file_dialog_8250d2c": "Could not start the file dialog: {error}",
++  "dynamic.pins_c68761a": "Pins: {count}",
++  "dynamic.numbers_5748c82": "Numbers: {range}",
++  "dynamic.duplicate_numbers_9af2186": "Duplicate numbers: {arg1}",
++  "dynamic.switched_to_the_open_its_edits_were_kept_a171d44": "Switched to the open {noun}; its edits were kept.",
++  "dynamic.switched_to_the_open_open_at_revision_it_7da4913": "Switched to the open {noun}, open at revision {arg1}; its edits were kept.",
++  "dynamic.switched_to_the_open_open_at_revision_it_367ff57": "Switched to the open {noun}, open at revision {open}; its edits were kept.",
++  "dynamic.choose_browse_and_a_published_in_an_exte_90cb9f7": "Choose Browse and a published {noun} in an external library. Delete {noun} applies to external folder libraries, not project pins.",
++  "dynamic.saved_the_pin_table_to_83c5fdf": "Saved the pin table to {name}.",
++  "dynamic.could_not_read_the_appimage_header_cbb6e6b": "Could not read the AppImage header: {error}",
++  "dynamic.could_not_stage_the_update_beside_the_ap_b218326": "Could not stage the update beside the AppImage: {error}",
++  "dynamic.could_not_lock_the_current_appimage_0e3f576": "Could not lock the current AppImage: {error}",
++  "dynamic.could_not_replace_the_appimage_ad6a255": "Could not replace the AppImage: {arg1}",
++  "dynamic.could_not_check_for_updates_75efcbc": "Could not check for updates. {error}",
++  "dynamic.could_not_update_pcbcraft_0875d0b": "Could not update PCBcraft. {error}",
++  "dynamic.pcbcraft_is_available_392ff57": "PCBcraft {arg1} is available.",
++  "dynamic.download_aabc5b7": "Download {arg1}…",
++  "dynamic.pcbcraft_will_run_the_next_time_you_open_52dbae0": "PCBcraft {arg1} will run the next time you open this AppImage.",
++  "dynamic.already_exists_choose_a_different_folder_b22240b": "{arg1} already exists. Choose a different folder.",
++  "dynamic.could_not_create_a_download_file_4b42168": "Could not create a download file: {error}",
++  "dynamic.could_not_save_421059d": "Could not save {arg1}: {arg2}",
++  "dynamic.verified_disk_image_saved_to_open_it_to__62bebe8": "Verified disk image saved to {arg1}. Open it to install the update.",
++  "dynamic.verified_download_saved_to_adf8af3": "Verified download saved to {arg1}.{next}",
++  "dynamic.could_not_start_the_update_worker_45e5794": "Could not start the update worker: {error}",
++  "dynamic.running_version_b9c30e0": "Running version {arg1}",
++  "dynamic.could_not_read_release_information_14f6c78": "Could not read release information: {error}",
++  "dynamic.github_returned_http_8d62fae": "GitHub returned HTTP {arg1}.",
++  "dynamic.package_download_returned_http_bac2356": "Package download returned HTTP {arg1}.",
++  "dynamic.does_not_list_bdff467": "{SUMS} does not list {name}.",
++  "dynamic.contains_an_invalid_or_ambiguous_checksu_fa5ee47": "{SUMS} contains an invalid or ambiguous checksum for {name}.",
++  "dynamic.download_was_interrupted_76abf74": "Download was interrupted: {error}",
++  "dynamic.could_not_write_the_package_bab7578": "Could not write the package: {error}",
++  "dynamic.could_not_open_the_example_6a971c6": "Could not open the {arg1} example: {error}",
++  "dynamic.board_substrate_b4696b3": "board substrate: {error}",
++  "dynamic.max_side_must_be_from_to_pixels_afd4b78": "max_side must be from {min} to {max} pixels",
++  "dynamic.screenshots_are_already_in_progress_retr_7bc755b": "{MAX_IN_FLIGHT} screenshots are already in progress; retry after one is answered",
++  "dynamic.could_not_encode_the_screenshot_6514af2": "Could not encode the screenshot: {e}",
++  "dynamic.the_screenshot_exceeds_the_live_reply_li_04d1dcc": "The {out_w}×{out_h} screenshot exceeds the live reply limit; ask for a smaller max_side",
++  "dynamic.native_live_editor_only_read_only_window_2b5bfc3": "{title}. Native live editor only; read-only. Window 0 only: detached editor windows are refused. Answers once the window has painted, with the PNG (longest side at most max_side pixels) and what it shows: the window rectangle in logical points, the display scale and, for a view, where model (0, 0) lies in the picture and its nm per pixel. MCP execute returns it as image content.",
++  "dynamic.reset_the_board_local_override_on_footpr_f079b70": "Reset the board-local override on {label} (footprint-{footprint}) pad {pad} in Pad Properties.",
++  "dynamic.needs_type_the_values_as_json_then_press_e012c59": "{title} needs {needs}. Type the values as JSON, then press Enter.",
++  "dynamic.is_not_a_command_b598b33": "`{id}` is not a command",
++  "dynamic.the_values_after_are_not_valid_json_fdbc5f8": "The values after `{id}` are not valid JSON: {error}",
++  "dynamic.the_add_library_menu_is_open_in_window_p_ae208c4": "The Add Library menu is open in window {window}. Press Escape to close the Add Library menu (`ui.key` in window {window}) before running `{command}`",
++  "dynamic.command_search_is_open_in_window_press_e_74b61c4": "Command search is open in window {window}. Press Escape to close it (`ui.key` in window {window}) before running `{command}`",
++  "dynamic.a_kicad_import_is_loading_in_window_stop_894334c": "A KiCad import is loading in window {window}; stop waiting for it with `file.abandon` and `operation` {operation}, or let it finish, before running `{command}`",
++  "dynamic.close_it_d056459": "close it (`{handle}`)",
++  "dynamic.the_dialog_is_open_in_window_or_finish_i_322faf6": "The {dialog} dialog is open in window {window}; {close} or finish it before running `{command}`",
++  "dynamic.a_file_operation_is_running_in_the_edito_c6bc3d8": "A file operation is running in the editor; wait for it to finish, or release it with `file.abandon`, before running `{command}`",
++  "dynamic.the_editor_is_waiting_on_a_save_decision_90150d4": "The editor is waiting on a save decision or closing the project; finish that in the editor before running `{command}`",
++  "dynamic.choose_project_json_or_a_pc_file_fc92dbc": "Choose project.json or a .pc file ({shortcut})",
++  "dynamic.there_is_no_example_project_32cfc07": "There is no example project `{id}`.",
++  "dynamic.could_not_start_the_local_mcp_connection_ce98037": "Could not start the local MCP connection using {path}: {error}",
++  "dynamic.location_ab2badc": "Location: {location}",
++  "dynamic.pcbz_is_available_d0cc152": "PCBZ {version} is available",
++  "dynamic.commit_cc96d11": "Commit {revision}",
++  "dynamic.complete_board_setup_for_revision_8e24c5f": "{action}: complete Board Setup for {board}, revision {revision}.",
++  "dynamic.did_not_finish_within_the_editor_s_s_wai_f974250": "`{command}` did not finish within the editor's {seconds} s wait and was canceled; nothing changed. Retry when the editor is less busy.",
++  "dynamic.delete_85bdf8e": "Delete {noun}",
++  "dynamic.this_deletion_belongs_to_use_it_to_confi_401a9f2": "This deletion belongs to {owner}; use it to confirm or cancel.",
++  "dynamic.could_not_start_opening_the_example_4c994f3": "Could not start opening the example: {error}",
++  "dynamic.could_not_import_254488a": "Could not import {path}: {error}",
++  "dynamic.could_not_start_the_kicad_import_9693ac8": "Could not start the KiCad import: {error}",
++  "dynamic.selection_filters_exclude_dfce273": "Selection filters exclude {names}",
++  "dynamic.more_978168e": "More ({canvas})",
++  "dynamic.open_example_4f187f4": "Open example {title}",
++  "dynamic.schematic_preview_9f0d305": "Schematic preview: {title}",
++  "dynamic.search_commands_81d7094": "Search commands ({shortcut})"
+ }
+diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
+index c22c9bb..d450f4d 100644
+--- a/crates/chrome/assets/shared-ui/zh.json
++++ b/crates/chrome/assets/shared-ui/zh.json
+@@ -1057,7 +1057,6 @@
+  "dynamic.changed_elsewhere_to_leaving_this_field__ed88592": "此字段已在别处改为“{external}”。离开此字段时，将以你输入的文本为准保存。",
+  "dynamic.choose_156566e": "选择 {arg1}",
+  "dynamic.choose_a_new_filename_the_profile_was_no_73c6370": "请选择新的文件名；配置文件未被覆盖：{arg1}",
+- "dynamic.choose_a_pc_project_file_8c3a0c5": "选择 .pc 工程文件（{arg1}）",
+  "dynamic.choose_a_sheet_for_08b6910": "为 {arg1} 选择图纸。",
+  "dynamic.choose_item_r_02885c2": "选择条目 {arg1}/{arg2} r{arg3}",
+  "dynamic.choose_net_176f869": "选择网络 {arg1}",
+@@ -1126,7 +1125,6 @@
+  "dynamic.exact_power_input_unavailable_3dbcf91": "没有与 {id} 完全匹配的可用电源输入。",
+  "dynamic.expand_e3b0352": "展开 {title}",
+  "dynamic.file_operation_is_no_longer_running_9d616e5": "文件操作 {arg1} 已不再运行。",
+- "dynamic.finish_the_current_dialog_or_file_operat_479736b": "请先在编辑器中完成当前对话框或文件操作，再运行 `{command}`",
+  "dynamic.finish_the_current_text_edit_before_runn_f9f6be3": "请先完成当前文本编辑，再运行 `{command}`",
+  "dynamic.fixed_528bf86": "{arg1}（已固定）",
+  "dynamic.footprint_a181455": "封装 {arg1}",
+@@ -1255,8 +1253,6 @@
+  "dynamic.publish_57fbae8": "发布 {arg1}",
+  "dynamic.publish_again_to_verify_this_same_revisi_d13f043": "{error}。再次发布可验证同一修订版本，而不会写入另一个修订版本。",
+  "dynamic.publish_to_9d59c67": "发布到：{name}",
+- "dynamic.published_r_039e671": "已发布 {arg1} · r{arg2}",
+- "dynamic.published_r_164410d": "已发布 {arg1}/{arg2} r{arg3}",
+  "dynamic.published_r_e651aa1": "已发布 r{arg1} · {arg2}",
+  "dynamic.rectangle_57d0b17": "{arg1} 矩形",
+  "dynamic.refresh_failed_the_revision_is_saved_ref_a7d04aa": "{saved}。刷新失败：{error}。修订版本已保存；请刷新来源，无需重新发布。",
+@@ -1636,5 +1632,205 @@
+  "row": "行",
+  "rows": "行",
+  "finding": "问题",
+- "findings": "问题"
++ "findings": "问题",
++ "Voltage Drop": "压降",
++ "Run": "运行",
++ "Change trial from selection": "按所选走线更换试算",
++ "Start trial from selection": "按所选走线开始试算",
++ "Hide conditions": "隐藏条件",
++ "Edit conditions": "编辑条件",
++ "Choose source…": "选择源焊盘…",
++ "Remove load": "移除负载",
++ "Add load…": "添加负载…",
++ "Current (A)": "电流 (A)",
++ "Trial rise (K)": "试算温升 (K)",
++ "Limit (V)": "限值 (V)",
++ "Find pad": "查找焊盘",
++ "Cancel pad choice": "取消选择焊盘",
++ "Previous": "上一页",
++ "Next": "下一页",
++ "Unnamed net": "未命名网络",
++ "Source pad": "源焊盘",
++ "Load pad": "负载焊盘",
++ "Unknown": "未知",
++ "Unsupported": "不支持",
++ "Load drop": "负载压降",
++ "Copper objects": "铜箔对象",
++ "Arc": "圆弧",
++ "Above limit": "超出限值",
++ "Within trial limit": "在试算限值内",
++ "Straddles limit": "跨越限值",
++ "Trial rise": "试算温升",
++ "Drop limit": "压降限值",
++ "Run again before locating an out-of-date result.": "结果已过期，请先重新运行再定位。",
++ "Finish or cancel the current editor operation before locating a track.": "请先完成或取消当前编辑操作，再定位走线。",
++ "Keep conditions if the selected track is on the same net and the pad assignments are unchanged.": "若所选走线在同一网络且焊盘分配未变，则保留当前条件。",
++ "Select one unlocked straight track to start a trial.": "选择一条未锁定的直线走线以开始试算。",
++ "Board changed. Run again to refresh these results.": "电路板已更改。请重新运行以刷新结果。",
++ "This net needs at least two accepted copper pads.": "该网络至少需要两个可用的铜焊盘。",
++ "Each trial needs a separate pad for its source and supports up to 64 loads.": "每次试算的源需使用单独的焊盘，且最多支持 64 个负载。",
++ "Enter a trial current for each chosen load (for example, 300 mA). Trial rise is an assumption, not a prediction. The drop limit is optional.": "为每个所选负载输入试算电流（例如 300 mA）。试算温升是假设值，并非预测。压降限值为可选项。",
++ "No drop limit set.": "未设置压降限值。",
++ "Edge drops summed per object, not a single load's path.": "按对象汇总各边压降，并非单个负载路径的压降。",
++ "Select this line in the layout to inspect its Width": "在布局中选中这条线，以查看其线宽",
++ "Single-source DC tree · assumed temperature rise · vias use plating bounds · excludes pad and pin barrels. Run DRC separately.": "单源直流树 · 假设温升 · 过孔采用镀层边界值 · 不含焊盘和引脚孔壁。请另行运行 DRC。",
++ "The voltage-drop context belongs to a different board snapshot.": "压降上下文属于另一个电路板快照。",
++ "The net or its pad assignments changed. Use the selected track to review the source and loads again.": "网络或其焊盘分配已更改。请使用所选走线重新检查源和负载。",
++ "Choose a source pad.": "请选择源焊盘。",
++ "The source and each load must use a different pad.": "源和每个负载必须使用不同的焊盘。",
++ "Invalid optimistic voltage drop.": "乐观压降值无效。",
++ "Invalid pessimistic voltage drop.": "悲观压降值无效。",
++ "The analysis returned reversed voltage bounds.": "分析返回的电压上下界颠倒。",
++ "The voltage-drop result does not match this trial.": "压降结果与本次试算不匹配。",
++ "Invalid reported drop limit.": "报告的压降限值无效。",
++ "dynamic.invalid_voltage_drop_context_948d42f": "压降上下文无效：{error}",
++ "dynamic.choose_1_to_load_pads_1123a0d": "请选择 1 到 {MAX_LOADS} 个负载焊盘。",
++ "dynamic.current_fca5b68": "{arg1} 电流",
++ "dynamic.pad_b7232c6": "{arg1} · 焊盘 {arg2}",
++ "dynamic._946a665": "{label}：{error}",
++ "dynamic.must_be_positive_b7dfe21": "{label} 必须为正数。",
++ "dynamic.must_be_nonnegative_2ec3639": "{label} 必须为非负数。",
++ "dynamic.invalid_voltage_drop_report_772d76e": "压降报告无效：{error}",
++ "dynamic.pad_c51344b": "{arg1} · 焊盘 {arg2}（{arg3}）",
++ "dynamic.source_trial_rise_1168571": "源：{arg1} · 试算温升 {arg2}",
++ "dynamic.load_s_trial_rise_384649c": "{arg1} 个负载 · 试算温升 {arg2}",
++ "dynamic.source_e706046": "源：{arg1}",
++ "dynamic.trial_drop_limit_a602f42": "试算压降限值：{arg1}",
++ "dynamic.solver_edges_not_listed_object_totals_an_1ec4a3b": "有 {arg1} 条求解边未列出，无法提供对象合计和排序。",
++ "dynamic._57eabcb": "{kind}：{arg1}",
++ "dynamic._d4e7f30": "{kind}：{arg1} · {arg2}",
++ "a new pin": "新引脚",
++ "Duplicate numbers: none": "重复编号：无",
++ "Apply or cancel the table changes before importing.": "请先应用或取消表格更改，再导入。",
++ "OK applies the changes as one Undo step. Changed numbers of existing pins go to the pin remap review.": "“确定”会将这些更改作为一步撤销应用。已有引脚的编号变更将进入引脚重映射审阅。",
++ "Expected columns, for example:": "期望的列，例如：",
++ "symbol": "符号",
++ "footprint": "封装",
++ "orderable": "可订购元件",
++ "dynamic.pin_785a363": "引脚 {arg1}",
++ "dynamic.of_4dd9cd4": "{label}的{what}：{e}",
++ "dynamic.pin_number_is_the_highest_possible_numbe_e8bf8b9": "引脚编号 {arg1} 已是可用的最大编号。请先更正，再添加引脚。",
++ "dynamic.pin_appears_in_several_units_give_it_the_3f9e4e0": "引脚 {before} 出现在多个单元中；请在每个单元中为其指定相同的新编号。",
++ "dynamic.pin_is_being_renumbered_apply_the_renumb_1454947": "引脚 {number} 正在重新编号。请先应用重新编号，再添加新引脚。",
++ "dynamic.saved_to_the_library_4191df7": "已将 {arg1} 保存到库",
++ "dynamic.saved_to_the_library_620ae10": "已将 {arg1} 保存到库。",
++ "dynamic.could_not_save_the_pin_table_ec80dd7": "无法保存引脚表：{error}",
++ "dynamic.could_not_start_the_file_dialog_8250d2c": "无法打开文件对话框：{error}",
++ "dynamic.pins_c68761a": "引脚：{count}",
++ "dynamic.numbers_5748c82": "编号：{range}",
++ "dynamic.duplicate_numbers_9af2186": "重复编号：{arg1}",
++ "dynamic.switched_to_the_open_its_edits_were_kept_a171d44": "已切换到已打开的{noun}；其修改已保留。",
++ "dynamic.switched_to_the_open_open_at_revision_it_7da4913": "已切换到已打开的{noun}（打开的修订版本为 {arg1}）；其修改已保留。",
++ "dynamic.switched_to_the_open_open_at_revision_it_367ff57": "已切换到已打开的{noun}（打开的修订版本为 {open}）；其修改已保留。",
++ "dynamic.choose_browse_and_a_published_in_an_exte_90cb9f7": "请选择“浏览”，并在外部库中选择已发布的{noun}。删除{noun}仅适用于外部文件夹库，不适用于工程固定的副本。",
++ "dynamic.saved_the_pin_table_to_83c5fdf": "已将引脚表保存到 {name}。",
++ "No stable release has been published yet.": "尚未发布稳定版本。",
++ "You’re running the latest stable version or newer.": "当前已是最新稳定版本或更新版本。",
++ "Checking GitHub for a stable release…": "正在 GitHub 上检查稳定版本…",
++ "Preparing the selected package…": "正在准备所选安装包…",
++ "See the release notes for downloads for your system.": "请在发布说明中查看适用于您系统的下载。",
++ "Release notes": "发布说明",
++ "Check Again": "重新检查",
++ "Install AppImage Update": "安装 AppImage 更新",
++ "Download and Open Disk Image…": "下载并打开磁盘映像…",
++ "Tarball": "压缩包",
++ "Disk image": "磁盘映像",
++ "The AppImage is not a regular executable file.": "该 AppImage 不是常规的可执行文件。",
++ "The AppImage has no parent directory.": "该 AppImage 没有上级目录。",
++ "The AppImage changed while the update was downloading. Reopen PCBcraft before retrying.": "更新下载期间 AppImage 已发生变化。请重新打开 PCBZ 后再试。",
++ "The package is not a type 2 AppImage.": "该安装包不是 type 2 AppImage。",
++ "The download ended unexpectedly.": "下载意外中断。",
++ "The update check ended unexpectedly.": "更新检查意外中断。",
++ "The running AppImage could not be located. Download a fresh copy instead.": "找不到正在运行的 AppImage。请改为下载全新副本。",
++ "In-place AppImage updates require Linux.": "原地更新 AppImage 需要 Linux。",
++ "Choose where to save the verified update": "选择已校验更新的保存位置",
++ "Disk image opened. Quit PCBcraft before replacing the app in Applications.": "磁盘映像已打开。请先退出 PCBZ，再替换“应用程序”中的应用。",
++ "The stable release has an invalid version.": "该稳定版本的版本号无效。",
++ "GitHub returned an unexpected stable release tag.": "GitHub 返回了意外的稳定版本标签。",
++ "The package is unavailable.": "安装包不可用。",
++ "Could not connect to GitHub or read its response.": "无法连接 GitHub 或读取其响应。",
++ "GitHub sent a redirect without a URL.": "GitHub 发来的重定向没有网址。",
++ "GitHub sent an invalid download URL.": "GitHub 发来的下载网址无效。",
++ "GitHub redirected the download to an unexpected host.": "GitHub 将下载重定向到了意外的主机。",
++ "The package is larger than the published size.": "安装包大于发布的大小。",
++ "The download does not match the release checksum or size.": "下载内容与发布的校验和或大小不一致。",
++ " Install it with your package manager.": "请用包管理器安装。",
++ " Extract it into a new folder to run the update.": "请解压到新文件夹中运行更新。",
++ " Make it executable before launching it.": "启动前请先赋予其可执行权限。",
++ "dynamic.could_not_read_the_appimage_header_cbb6e6b": "无法读取 AppImage 头部：{error}",
++ "dynamic.could_not_stage_the_update_beside_the_ap_b218326": "无法在 AppImage 旁暂存更新：{error}",
++ "dynamic.could_not_lock_the_current_appimage_0e3f576": "无法锁定当前 AppImage：{error}",
++ "dynamic.could_not_replace_the_appimage_ad6a255": "无法替换 AppImage：{arg1}",
++ "dynamic.could_not_check_for_updates_75efcbc": "无法检查更新。{error}",
++ "dynamic.could_not_update_pcbcraft_0875d0b": "无法更新 PCBZ。{error}",
++ "dynamic.pcbcraft_is_available_392ff57": "PCBZ {arg1} 可供更新。",
++ "dynamic.download_aabc5b7": "下载 {arg1}…",
++ "dynamic.pcbcraft_will_run_the_next_time_you_open_52dbae0": "下次打开此 AppImage 时将运行 PCBZ {arg1}。",
++ "dynamic.already_exists_choose_a_different_folder_b22240b": "{arg1} 已存在。请选择其他文件夹。",
++ "dynamic.could_not_create_a_download_file_4b42168": "无法创建下载文件：{error}",
++ "dynamic.could_not_save_421059d": "无法保存 {arg1}：{arg2}",
++ "dynamic.verified_disk_image_saved_to_open_it_to__62bebe8": "已校验的磁盘映像已保存到 {arg1}。打开它即可安装更新。",
++ "dynamic.verified_download_saved_to_adf8af3": "已校验的下载已保存到 {arg1}。{next}",
++ "dynamic.could_not_start_the_update_worker_45e5794": "无法启动更新任务：{error}",
++ "dynamic.running_version_b9c30e0": "当前运行版本 {arg1}",
++ "dynamic.could_not_read_release_information_14f6c78": "无法读取发布信息：{error}",
++ "dynamic.github_returned_http_8d62fae": "GitHub 返回了 HTTP {arg1}。",
++ "dynamic.package_download_returned_http_bac2356": "安装包下载返回了 HTTP {arg1}。",
++ "dynamic.does_not_list_bdff467": "{SUMS} 中没有列出 {name}。",
++ "dynamic.contains_an_invalid_or_ambiguous_checksu_fa5ee47": "{SUMS} 中 {name} 的校验和无效或有歧义。",
++ "dynamic.download_was_interrupted_76abf74": "下载被中断：{error}",
++ "dynamic.could_not_write_the_package_bab7578": "无法写入安装包：{error}",
++ "dynamic.could_not_open_the_example_6a971c6": "无法打开示例“{arg1}”：{error}",
++ "dynamic.board_substrate_b4696b3": "板材基底：{error}",
++ "dynamic.max_side_must_be_from_to_pixels_afd4b78": "max_side 必须在 {min} 到 {max} 像素之间",
++ "dynamic.screenshots_are_already_in_progress_retr_7bc755b": "已有 {MAX_IN_FLIGHT} 个截图正在进行；请在其中一个返回后重试",
++ "dynamic.could_not_encode_the_screenshot_6514af2": "无法编码截图：{e}",
++ "dynamic.the_screenshot_exceeds_the_live_reply_li_04d1dcc": "{out_w}×{out_h} 的截图超出实时回复大小上限；请使用更小的 max_side",
++ "dynamic.native_live_editor_only_read_only_window_2b5bfc3": "{title}。仅限原生实时编辑器；只读。仅支持窗口 0：分离的编辑器窗口会被拒绝。窗口绘制完成后返回 PNG（最长边不超过 max_side 像素）及其内容说明：窗口矩形（逻辑点）、显示缩放；若为视图，还包括模型 (0, 0) 在图中的位置及每像素对应的 nm。MCP execute 以图像内容返回。",
++ "No command matches": "没有匹配的命令",
++ "close it": "关闭它",
++ "Choose a .pc project file": "选择 .pc 工程文件",
++ "Waiting for the file picker or import to finish.": "正在等待文件选择或导入完成。",
++ "Project imported with no reported omissions or conversions.": "工程已导入，没有报告遗漏或转换。",
++ "Omissions and conversions": "遗漏与转换",
++ "the active board": "当前电路板",
++ "invalid revision": "无效的修订",
++ "Apply as one edit": "作为一次编辑应用",
++ "Preview without editing": "预览（不编辑）",
++ "The request": "该请求",
++ "Existing projects keep their pinned copies. Parts, footprints and categories are kept.": "现有工程保留其固定的副本。元件、封装和类别均予保留。",
++ "No part in a loaded library uses this symbol. PCBcraft can only check loaded libraries; parts in other libraries that use it will no longer find it.": "已载入的库中没有元件使用此符号。PCBZ 只能检查已载入的库；其他库中使用该符号的元件将无法再找到它。",
++ "Every selection filter is off": "所有选择筛选均已关闭",
++ "Component outlines and pin flashes, one file per populated side": "元件轮廓和引脚闪光，每个已贴装面一个文件",
++ "Select items first": "请先选择项目",
++ "Reveal affected parts": "显示受影响的元件",
++ "dynamic.reset_the_board_local_override_on_footpr_f079b70": "在“焊盘属性”中重置 {label}（封装-{footprint}）焊盘 {pad} 的板级覆盖。",
++ "dynamic.needs_type_the_values_as_json_then_press_e012c59": "{title} 需要 {needs}。请以 JSON 输入这些值，然后按 Enter。",
++ "dynamic.is_not_a_command_b598b33": "`{id}` 不是命令",
++ "dynamic.the_values_after_are_not_valid_json_fdbc5f8": "`{id}` 后面的值不是有效的 JSON：{error}",
++ "dynamic.the_add_library_menu_is_open_in_window_p_ae208c4": "窗口 {window} 中已打开“添加库”菜单。请先按 Esc 关闭该菜单（在窗口 {window} 中使用 `ui.key`），再运行 `{command}`",
++ "dynamic.command_search_is_open_in_window_press_e_74b61c4": "窗口 {window} 中已打开命令搜索。请先按 Esc 关闭它（在窗口 {window} 中使用 `ui.key`），再运行 `{command}`",
++ "dynamic.a_kicad_import_is_loading_in_window_stop_894334c": "窗口 {window} 中正在载入 KiCad 导入；请先用 `file.abandon` 和 `operation` {operation} 停止等待，或等它完成，再运行 `{command}`",
++ "dynamic.close_it_d056459": "关闭它（`{handle}`）",
++ "dynamic.the_dialog_is_open_in_window_or_finish_i_322faf6": "窗口 {window} 中已打开“{dialog}”对话框；请先{close}，或先完成它，再运行 `{command}`",
++ "dynamic.a_file_operation_is_running_in_the_edito_c6bc3d8": "编辑器中有文件操作正在进行；请等它完成，或用 `file.abandon` 释放它，再运行 `{command}`",
++ "dynamic.the_editor_is_waiting_on_a_save_decision_90150d4": "编辑器正在等待保存决定或正在关闭工程；请先在编辑器中完成，再运行 `{command}`",
++ "dynamic.choose_project_json_or_a_pc_file_fc92dbc": "选择 project.json 或 .pc 文件（{shortcut}）",
++ "dynamic.there_is_no_example_project_32cfc07": "没有示例工程 `{id}`。",
++ "dynamic.could_not_start_the_local_mcp_connection_ce98037": "无法使用 {path} 启动本地 MCP 连接：{error}",
++ "dynamic.location_ab2badc": "位置：{location}",
++ "dynamic.pcbz_is_available_d0cc152": "PCBZ {version} 现已可用",
++ "dynamic.commit_cc96d11": "提交 {revision}",
++ "dynamic.complete_board_setup_for_revision_8e24c5f": "{action}：针对 {board} 的完整电路板设置，修订 {revision}。",
++ "dynamic.did_not_finish_within_the_editor_s_s_wai_f974250": "`{command}` 未在编辑器 {seconds} 秒的等待时间内完成，已取消；未做任何更改。请在编辑器不太忙时重试。",
++ "dynamic.delete_85bdf8e": "删除{noun}",
++ "dynamic.this_deletion_belongs_to_use_it_to_confi_401a9f2": "此删除操作属于 {owner}；请用它来确认或取消。",
++ "dynamic.could_not_start_opening_the_example_4c994f3": "无法开始打开示例：{error}",
++ "dynamic.could_not_import_254488a": "无法导入 {path}：{error}",
++ "dynamic.could_not_start_the_kicad_import_9693ac8": "无法开始 KiCad 导入：{error}",
++ "dynamic.selection_filters_exclude_dfce273": "选择筛选已排除：{names}",
++ "dynamic.more_978168e": "更多（{canvas}）",
++ "dynamic.open_example_4f187f4": "打开示例 {title}",
++ "dynamic.schematic_preview_9f0d305": "原理图预览：{title}",
++ "dynamic.search_commands_81d7094": "搜索命令（{shortcut}）"
+ }
+diff --git a/crates/chrome/src/canvas_navigation.rs b/crates/chrome/src/canvas_navigation.rs
+index 01c5b80..e3fbc1d 100644
+--- a/crates/chrome/src/canvas_navigation.rs
++++ b/crates/chrome/src/canvas_navigation.rs
+@@ -84,7 +84,7 @@ fn tooltip(response: &Response, along: Rect, edge: NavigationEdge, label: &str,
+             }
+         });
+         if missing_selection {
+-            ui.label("Select items first");
++            ui.label(crate::i18n::tr_label("Select items first"));
+         }
+     });
+ }
+@@ -170,7 +170,7 @@ pub fn show(ui: &Ui, id: Id, scope: &str, bar: &BarLayout, canvas: &str, selecti
+                     menu: false,
+                 };
+                 let more = solidcraft_ui_kit::navigation_button(ui, bar.more, button);
+-                more.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), format!("More ({canvas})")));
++                more.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), crate::i18n::format("dynamic.more_978168e", &[("canvas", &format!("{}", canvas))])));
+                 crate::automation::publish(ui, &more, format!("{scope}:more"));
+                 tooltip(&more, bar.rect, prefs.edge, "More", None, false);
+                 let inset = 2.0 * (f32::from(solidcraft_ui_kit::NAV_POPUP_PADDING) + solidcraft_ui_kit::NAV_BORDER);
+diff --git a/crates/chrome/src/home.rs b/crates/chrome/src/home.rs
+index 372f3dd..87b86d7 100644
+--- a/crates/chrome/src/home.rs
++++ b/crates/chrome/src/home.rs
+@@ -339,8 +339,8 @@ pub fn recent_card(ui: &mut Ui, id: &str, width: f32, card: RecentCard<'_>, pain
+ /// and returns its open response; the full description stays in the hover text.
+ pub fn example_card(ui: &mut Ui, id: &str, width: f32, card: ExampleCard<'_>, paint: impl FnOnce(&egui::Painter, Rect)) -> Response {
+     let t = Tokens::get();
+-    let label = format!("Open example {}", card.title);
+-    let image_label = format!("Schematic preview: {}", card.title);
++    let label = crate::i18n::format("dynamic.open_example_4f187f4", &[("title", &format!("{}", card.title))]);
++    let image_label = crate::i18n::format("dynamic.schematic_preview_9f0d305", &[("title", &format!("{}", card.title))]);
+     let enabled = card.enabled && ui.is_enabled();
+     let frame = CardFrame { label: &label, image_label: &image_label, enabled, preview: card.preview };
+     let (response, below) = project_card(ui, id, width, frame, paint);
+diff --git a/crates/chrome/src/pcb_update.rs b/crates/chrome/src/pcb_update.rs
+index 76d742b..7615cc3 100644
+--- a/crates/chrome/src/pcb_update.rs
++++ b/crates/chrome/src/pcb_update.rs
+@@ -167,7 +167,7 @@ pub fn report(ui: &mut Ui, messages: &[&Message], filters: &mut Filters, trailin
+                     let text = RichText::new(&message.text).color(color);
+                     if message.probe {
+                         if crate::controls::named_button(ui, current, text, format!("{scope}:row:{index}:probe"))
+-                            .on_hover_text("Reveal affected parts")
++                            .on_hover_text(crate::i18n::tr_label("Reveal affected parts"))
+                             .clicked()
+                         {
+                             action.probe = Some(index);
+diff --git a/crates/chrome/src/workspace.rs b/crates/chrome/src/workspace.rs
+index f636f67..916b396 100644
+--- a/crates/chrome/src/workspace.rs
++++ b/crates/chrome/src/workspace.rs
+@@ -640,7 +640,7 @@ fn ribbon_search(ui: &mut Ui, shortcut: &str, reserved: f32) -> bool {
+         return false;
+     }
+     let enabled = ui.is_enabled();
+-    let response = ui.interact(rect, ui.scope_id().with("ribbon_search"), Sense::click()).on_hover_text(format!("Search commands ({shortcut})"));
++    let response = ui.interact(rect, ui.scope_id().with("ribbon_search"), Sense::click()).on_hover_text(crate::i18n::format("dynamic.search_commands_81d7094", &[("shortcut", &format!("{}", shortcut))]));
+     response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, "Search commands"));
+     crate::controls::paint_command_search_closed(ui, rect, shortcut, enabled && (response.hovered() || response.has_focus()));
+     crate::automation::publish(ui, &response, "toolbar:search");

@@ -4,7 +4,7 @@
 # (PcbApp::set_recovery_dir, none = no recovery), the per-user folder is never used, and the timed save never runs.
 
 diff --git a/crates/app/src/autosave.rs b/crates/app/src/autosave.rs
-index b0a4bb8b..33514abd 100644
+index b0a4bb8..33514ab 100644
 --- a/crates/app/src/autosave.rs
 +++ b/crates/app/src/autosave.rs
 @@ -178,7 +178,9 @@ impl PcbApp {
@@ -30,7 +30,7 @@ index b0a4bb8b..33514abd 100644
              }
          }
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index 853a1732..ffc371b5 100644
+index 853a173..ffc371b 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -45,6 +45,12 @@ impl PcbApp {
