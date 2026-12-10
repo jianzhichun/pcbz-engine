@@ -1296,7 +1296,7 @@ index d426daf..a956b3d 100644
 +  "dynamic.search_commands_81d7094": "Search commands ({shortcut})"
  }
 diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
-index c22c9bb..904075f 100644
+index c22c9bb..90f1484 100644
 --- a/crates/chrome/assets/shared-ui/zh.json
 +++ b/crates/chrome/assets/shared-ui/zh.json
 @@ -1057,7 +1057,6 @@
@@ -1528,8 +1528,8 @@ index c22c9bb..904075f 100644
 + "dynamic.more_978168e": "更多（{canvas}）",
 + "dynamic.open_example_4f187f4": "打开示例 {title}",
 + "dynamic.schematic_preview_9f0d305": "原理图预览：{title}",
-+ "dynamic.search_commands_81d7094": "搜索命令（{shortcut}）",
-+ "No part in a loaded library uses this symbol. PCBZ can only check loaded libraries; parts in other libraries that use it will no longer find it.": "已载入的库中没有元件使用此符号。PCBZ 只能检查已载入的库；其他库中使用该符号的元件将无法再找到它。"
++ "No part in a loaded library uses this symbol. PCBZ can only check loaded libraries; parts in other libraries that use it will no longer find it.": "已载入的库中没有元件使用此符号。PCBZ 只能检查已载入的库；其他库中使用该符号的元件将无法再找到它。",
++ "dynamic.search_commands_81d7094": "搜索命令（{shortcut}）"
  }
 diff --git a/crates/chrome/src/canvas_navigation.rs b/crates/chrome/src/canvas_navigation.rs
 index 01c5b80..e3fbc1d 100644
