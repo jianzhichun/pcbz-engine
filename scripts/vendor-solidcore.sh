@@ -4,6 +4,8 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 UP=$(cd "$1" && pwd)
+# nothing to vendor once solidcraft-patches/ is empty (patch 0031 goes with it)
+ls "$HERE"/solidcraft-patches/*.patch >/dev/null 2>&1 || { echo "no solidcraft patches: solidcore comes from the pinned revision as is"; exit 0; }
 rev=$(grep -oE 'solidcore = \{ git = "https://github.com/tangency-labs/solidcraft.git", rev = "[0-9a-f]{40}"' "$UP/Cargo.toml" | grep -oE '[0-9a-f]{40}' | head -1)
 [ -n "$rev" ] || { echo "no solidcore pin in $UP/Cargo.toml"; exit 1; }
 work=$(mktemp -d)

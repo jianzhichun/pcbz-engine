@@ -84,12 +84,13 @@ jobs:
           cp "upstream/target/release/$exe" "dist/$name/"
           (cd "dist/$name" && (sha256sum "$exe" 2>/dev/null || shasum -a 256 "$exe") > "$exe.sha256")
           cp upstream/LICENSE-MIT upstream/LICENSE-APACHE upstream/ATTRIBUTION.md patches/*.patch "dist/$name/"
-          mkdir -p "dist/$name/solidcraft-patches" && cp solidcraft-patches/*.patch "dist/$name/solidcraft-patches/"
+          # SolidCraft patches, when there are any (none once upstream carries the fix)
+          if ls solidcraft-patches/*.patch >/dev/null 2>&1; then mkdir -p "dist/$name/solidcraft-patches" && cp solidcraft-patches/*.patch "dist/$name/solidcraft-patches/"; fi
           (cd upstream && python ../scripts/licences.py "../dist/$name/THIRD-PARTY-LICENSES.txt")
           {
             echo "pcbcraft-cli built from https://github.com/tangency-labs/pcbcraft at $commit"
             echo "with these patches applied (sha256):"
-            for p in patches/*.patch solidcraft-patches/*.patch; do (sha256sum "$p" 2>/dev/null || shasum -a 256 "$p"); done
+            for p in patches/*.patch solidcraft-patches/*.patch; do [ -e "$p" ] || continue; (sha256sum "$p" 2>/dev/null || shasum -a 256 "$p"); done
           } > "dist/$name/SOURCE.txt"
           cd dist
           if [ -n "${{ matrix.exe }}" ]; then 7z a -tzip -bd "$name.zip" "$name" > /dev/null; else tar -czf "$name.tar.gz" "$name"; fi

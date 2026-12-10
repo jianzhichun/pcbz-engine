@@ -20,7 +20,7 @@ index f763ff6..853a173 100644
          let preferences = storage.and_then(|s| s.get_string(PREFERENCES_KEY)).map(|text| Preferences::parse(&text)).unwrap_or_default();
          let mut views = EditorViews::default();
 @@ -31,6 +34,7 @@ impl PcbApp {
-             files: project_files::ProjectFiles::with_recent(None),
+             files: project_files::ProjectFiles::with_desktop_history(None, None),
              assistant: assistant::Assistant::from_setting(None, None),
              startup_open: project,
 +            embedded: true,
