@@ -975,7 +975,7 @@ index 9bf3334..fe4b44c 100644
      .with_details(serde_json::Map::from_iter([("wait_s".into(), seconds.into())]));
      failed_reply(&failure)
 diff --git a/crates/app/src/native_sources/items.rs b/crates/app/src/native_sources/items.rs
-index 860333a..a49d20a 100644
+index 860333a..f43a0f9 100644
 --- a/crates/app/src/native_sources/items.rs
 +++ b/crates/app/src/native_sources/items.rs
 @@ -177,7 +177,7 @@ impl PcbApp {
@@ -995,7 +995,7 @@ index 860333a..a49d20a 100644
 +                    ui.label(pcbcraft_chrome::i18n::tr_label("Existing projects keep their pinned copies. Parts, footprints and categories are kept."));
                      ui.label(
 -                        "No part in a loaded library uses this symbol. PCBcraft can only check loaded libraries; parts in other libraries that use it will no longer find it.",
-+                        pcbcraft_chrome::i18n::tr_label("No part in a loaded library uses this symbol. PCBcraft can only check loaded libraries; parts in other libraries that use it will no longer find it."),
++                        pcbcraft_chrome::i18n::tr_label("No part in a loaded library uses this symbol. PCBZ can only check loaded libraries; parts in other libraries that use it will no longer find it."),
                      );
                  } else {
                      ui.label(pcbcraft_chrome::i18n::tr_label("Existing projects keep their pinned copies. Symbols, footprints and categories are kept."));
@@ -1008,6 +1008,15 @@ index 860333a..a49d20a 100644
          }
          match phase {
              "cancel" => {
+@@ -466,7 +466,7 @@ pub(crate) mod tests {
+         let inspection = h.state().inspect_library_item_deletion();
+         assert_eq!(inspection["phase"], "review");
+         assert_eq!(inspection["kind"], "symbol");
+-        assert!(h.query_by_label_contains("PCBcraft can only check loaded libraries").is_some());
++        assert!(h.query_by_label_contains("PCBZ can only check loaded libraries").is_some());
+         let report = h.state().dialog_report().unwrap().to_json();
+         assert_eq!(report["title"], "Delete symbol");
+         assert_eq!(report["dismiss"], "delete_library_symbol:cancel");
 diff --git a/crates/app/src/output_setup.rs b/crates/app/src/output_setup.rs
 index 7f410d1..200cdec 100644
 --- a/crates/app/src/output_setup.rs
@@ -1287,7 +1296,7 @@ index d426daf..a956b3d 100644
 +  "dynamic.search_commands_81d7094": "Search commands ({shortcut})"
  }
 diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
-index c22c9bb..d450f4d 100644
+index c22c9bb..904075f 100644
 --- a/crates/chrome/assets/shared-ui/zh.json
 +++ b/crates/chrome/assets/shared-ui/zh.json
 @@ -1057,7 +1057,6 @@
@@ -1487,7 +1496,6 @@ index c22c9bb..d450f4d 100644
 + "Preview without editing": "预览（不编辑）",
 + "The request": "该请求",
 + "Existing projects keep their pinned copies. Parts, footprints and categories are kept.": "现有工程保留其固定的副本。元件、封装和类别均予保留。",
-+ "No part in a loaded library uses this symbol. PCBcraft can only check loaded libraries; parts in other libraries that use it will no longer find it.": "已载入的库中没有元件使用此符号。PCBZ 只能检查已载入的库；其他库中使用该符号的元件将无法再找到它。",
 + "Every selection filter is off": "所有选择筛选均已关闭",
 + "Component outlines and pin flashes, one file per populated side": "元件轮廓和引脚闪光，每个已贴装面一个文件",
 + "Select items first": "请先选择项目",
@@ -1520,7 +1528,8 @@ index c22c9bb..d450f4d 100644
 + "dynamic.more_978168e": "更多（{canvas}）",
 + "dynamic.open_example_4f187f4": "打开示例 {title}",
 + "dynamic.schematic_preview_9f0d305": "原理图预览：{title}",
-+ "dynamic.search_commands_81d7094": "搜索命令（{shortcut}）"
++ "dynamic.search_commands_81d7094": "搜索命令（{shortcut}）",
++ "No part in a loaded library uses this symbol. PCBZ can only check loaded libraries; parts in other libraries that use it will no longer find it.": "已载入的库中没有元件使用此符号。PCBZ 只能检查已载入的库；其他库中使用该符号的元件将无法再找到它。"
  }
 diff --git a/crates/chrome/src/canvas_navigation.rs b/crates/chrome/src/canvas_navigation.rs
 index 01c5b80..e3fbc1d 100644
