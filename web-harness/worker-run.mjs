@@ -156,9 +156,21 @@ async function openFieldEditor(page) {
   const sweep = (x0, x1, y0, y1, stepX, stepY) => {
     for (let y = y0; y <= y1; y += stepY) for (let x = x0; x <= x1; x += stepX) points.push([x, y])
   }
-  // The magnified symbol's fields sit around the zoom anchor; the whole viewport is a fallback.
+  // The magnified symbol's fields sit around the zoom anchor; scan the whole drawing area as a fallback.
   sweep(anchor.x - 220, anchor.x + 220, anchor.y - 170, anchor.y + 230, 15, 12)
-  sweep(box.left + box.width * 0.24, box.left + box.width * 0.76, box.top + box.height * 0.26, box.top + box.height * 0.86, 22, 18)
+  sweep(box.left + 40, box.left + box.width - 40, box.top + 70, box.top + box.height - 40, 18, 15)
+
+  /** Move to (x, y) and wait briefly for the Worker to report the Grab cursor of a component field. */
+  const grabAt = async (x, y, timeoutMs = 140) => {
+    await page.mouse.move(x, y)
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+      const cursor = await page.evaluate(() => document.getElementById('pcbz-stage').style.cursor)
+      if (cursor === 'grab') return true
+      await page.waitForTimeout(25)
+    }
+    return false
+  }
 
   const confirms = async (x, y, timeoutMs = 2500) => {
     await doubleClick(page, x, y)
@@ -174,16 +186,17 @@ async function openFieldEditor(page) {
   for (const [dx, dy] of [[-132, 50], [-116, 89]]) {
     for (const jx of [-6, 0, 6]) for (const jy of [-5, 0, 5]) direct.push([anchor.x + dx + jx, anchor.y + dy + jy])
   }
+  // The field the fitted sensor-node sheet puts under the zoom anchor on the CI runner.
+  for (const [x, y] of [[329.2, 262], [329.2, 266], [344, 262], [312, 262]]) if (await grabAt(x, y, 600)) {
+    if (await confirms(x, y, 2000)) return { at: { x, y }, by: 'direct' }
+  }
   for (const [x, y] of direct) if (await confirms(x, y, 1300)) return { at: { x, y }, by: 'direct' }
   for (const [x, y] of points) {
-    await page.mouse.move(x, y)
-    await page.waitForTimeout(90)
-    const cursor = await page.evaluate(() => document.getElementById('pcbz-stage').style.cursor)
-    if (cursor !== 'grab') continue
+    if (!(await grabAt(x, y, 140))) continue
     if (await confirms(x, y)) return { at: { x, y }, by: 'hover' }
   }
-  for (const [x, y] of points.slice(0, 900)) {
-    if (await confirms(x, y)) return { at: { x, y }, by: 'click' }
+  for (const [x, y] of points.slice(0, 120)) {
+    if (await confirms(x, y, 900)) return { at: { x, y }, by: 'click' }
   }
   return null
 }
