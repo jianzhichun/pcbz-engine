@@ -1,30 +1,8 @@
-# PCBZ render server patch 0013: the model's long step can be stopped from the control channel.
-# Why: the plugin's per-call budget and the person's Stop this turn both need to end one model step
-# without killing the editor. The render server already answers the model's `engine.execute` calls
-# on the editor's own session; `pcb.check_design`, the read-only check the editor defers, runs
-# on a worker thread, so its answer arrives while the pane keeps drawing. (Copper-edit preparation
-# and package completion are deferred too, but this patch does not mark them cancellable.) This patch adds
-# `ui.operations {cancel: "agent"}`: the control channel's socket worker handles it itself (off the
-# editor's UI thread, never queued behind a frame), marks the in-flight deferred job for
-# cancellation and answers {"cancelled":"agent"}; the editor's next frame stops the job's queue and
-# answers the waiting engine.execute with a `stopped: ... nothing was applied` failure. A job that
-# lands before the editor sees the request answers with its real result (the caller reports it as
-# landed); a cancel with nothing cancellable running is refused with `no operation `agent` is under
-# way`. Nothing else changes: revisions, undo history and the project file are untouched, and the
-# editor process is never restarted. Read-only sessions refuse a cancel cleanly, like any other
-# request with nothing to stop.
-# Test-only: PCBZ_RENDER_TEST_CHECK_MS holds a deferred check on its worker for that many
-# milliseconds in cancellable slices, so the render server's proof can stop a real job
-# deterministically; the product never sets it (documented in PROTOCOL.md).
-# Files touched: crates/app/src/live_control.rs (shared cancel state, socket-worker method, two
-# answer paths) and crates/app/src/board_drc/jobs.rs (the test-only hold). CRLF and native/worker
-# protocol are unchanged.
-
 diff --git a/crates/app/src/board_drc/jobs.rs b/crates/app/src/board_drc/jobs.rs
-index 711a759..f3985b6 100644
+index ddb6119b6..47d1028bf 100644
 --- a/crates/app/src/board_drc/jobs.rs
 +++ b/crates/app/src/board_drc/jobs.rs
-@@ -457,6 +457,14 @@ mod native {
+@@ -603,6 +603,14 @@ mod native {
          atomic::{AtomicBool, AtomicUsize, Ordering},
          mpsc::{self, Receiver, TryRecvError},
      };
@@ -39,8 +17,8 @@ index 711a759..f3985b6 100644
      /// Bound CPU checker workers across every view and live MCP endpoint in this process.
      #[cfg(test)]
      pub(super) static TEST_LOCK: Mutex<()> = Mutex::new(());
-@@ -508,6 +516,16 @@ mod native {
-             let spawned = std::thread::Builder::new().name("pcbcraft-snapshot".into()).spawn(move || {
+@@ -665,6 +673,16 @@ mod native {
+                 let queue_wait_ns = duration_ns(started_at.saturating_duration_since(queued_at));
                  let report = {
                      let _slot = slot;
 +                    // Test-only hook (patch 0013): PCBZ_RENDER_TEST_CHECK_MS holds a deferred
@@ -57,10 +35,10 @@ index 711a759..f3985b6 100644
                          if stop.load(Ordering::Relaxed) {
                              break Ok(None);
 diff --git a/crates/app/src/live_control.rs b/crates/app/src/live_control.rs
-index 8cdccad..e9bac20 100644
+index d1c557bcd..e0656b9e8 100644
 --- a/crates/app/src/live_control.rs
 +++ b/crates/app/src/live_control.rs
-@@ -57,11 +57,61 @@ pub(super) struct LiveControl {
+@@ -80,11 +80,61 @@ pub(super) struct LiveControl {
      /// The current request generation ([`Self::next_generation`]); each request is stamped with
      /// it when it authenticates.
      generation: Arc<AtomicU64>,
@@ -122,8 +100,8 @@ index 8cdccad..e9bac20 100644
  #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
  enum RequestDecision {
      #[default]
-@@ -309,6 +359,45 @@ fn is_deferred_job(body: &Value) -> bool {
-     is_design_check(body) || is_copper_job(body) || is_package_completion(body)
+@@ -526,6 +576,45 @@ fn is_deferred_job(body: &Value) -> bool {
+     CheckKind::from_request(body).is_some() || is_copper_job(body) || is_package_completion(body) || is_pair_job(body)
  }
  
 +/// The reply to `ui.operations` (patch 0013). `cancel: "agent"` stops the in-flight
@@ -168,7 +146,7 @@ index 8cdccad..e9bac20 100644
  impl std::fmt::Debug for LiveControl {
      /// Identify the endpoint in diagnostics without logging its credential.
      fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-@@ -349,15 +438,17 @@ impl LiveControl {
+@@ -579,15 +668,17 @@ impl LiveControl {
          let (send, requests) = mpsc::sync_channel(1);
          let ctx = ctx.clone();
          let generation = Arc::new(AtomicU64::new(0));
@@ -178,8 +156,8 @@ index 8cdccad..e9bac20 100644
          let worker_generation = Arc::clone(&generation);
 +        let worker_agent = Arc::clone(&agent);
          let worker = thread::Builder::new().name("pcbcraft-live-mcp".to_owned()).spawn(move || {
--            listen(listener, &worker_token, &worker_stop, &worker_generation, &send, &ctx, wait);
-+            listen(listener, &worker_token, &worker_stop, &worker_generation, &worker_agent, &send, &ctx, wait);
+-            listen(listener, &worker_token, &worker_stop, &worker_generation, &send, &ctx, wait, timing_sink.as_ref());
++            listen(listener, &worker_token, &worker_stop, &worker_generation, &worker_agent, &send, &ctx, wait, timing_sink.as_ref());
              drop(send);
              ctx.request_repaint();
          })?;
@@ -188,7 +166,7 @@ index 8cdccad..e9bac20 100644
      }
  
      /// Start a new request generation, revoking every request that arrived before: the chat
-@@ -367,6 +458,11 @@ impl LiveControl {
+@@ -597,6 +688,11 @@ impl LiveControl {
          self.generation.fetch_add(1, Ordering::AcqRel) + 1
      }
  
@@ -200,10 +178,10 @@ index 8cdccad..e9bac20 100644
      /// The current request generation.
      pub(super) fn current(&self) -> u64 {
          self.generation.load(Ordering::Acquire)
-@@ -691,6 +787,11 @@ impl PcbApp {
+@@ -1131,6 +1227,11 @@ impl PcbApp {
                  let port = self.live_control.as_ref().map_or(0, LiveControl::port);
-                 self.remote_check.queue.submit(crate::board_drc::jobs::Request { id: 0, job });
-                 self.remote_check.request = Some((request, chat, port));
+                 self.remote_check.queue.submit(jobs::Request { id: 0, job });
+                 self.remote_check.request = Some(PendingCheck { request, kind, chat, port });
 +                // Patch 0013: from here until the answer, `ui.operations {cancel: "agent"}` can
 +                // stop this job; the socket worker only raises the flag, this thread cancels.
 +                if let Some(agent) = self.live_control.as_ref().map(LiveControl::agent) {
@@ -212,9 +190,9 @@ index 8cdccad..e9bac20 100644
                  ctx.request_repaint();
              }
              Err(error) => request.answer(Err(error.into())),
-@@ -699,6 +800,19 @@ impl PcbApp {
- 
+@@ -1140,6 +1241,18 @@ impl PcbApp {
      /// Retire expired/revoked/stale checks without blocking other MCP edits or window input.
+     /// In particular, explicit fill invalidation can make a check stale even at the same revision.
      pub(super) fn poll_remote_check(&mut self, ctx: &egui::Context) {
 +        let agent = self.live_control.as_ref().map(LiveControl::agent);
 +        // Patch 0013: a `ui.operations {cancel: "agent"}` that the socket worker accepted is
@@ -222,17 +200,16 @@ index 8cdccad..e9bac20 100644
 +        // batches; its caller gets the product's `stopped:` answer and the project is untouched.
 +        if let Some(agent) = &agent
 +            && agent.take_request()
-+            && self.remote_check.request.is_some()
++            && let Some(pending) = self.remote_check.request.take()
 +        {
 +            self.remote_check.queue.cancel();
-+            if let Some((request, _, _)) = self.remote_check.request.take() {
-+                request.answer(Err(stopped_failure(pcbcraft_engine::CHECK_DESIGN)));
-+            }
++            let subject = pending.kind.command();
++            pending.request.answer(Err(stopped_failure(subject)));
 +        }
-         let valid = self.remote_check.request.as_ref().is_some_and(|(request, chat, port)| {
-             !request.expired()
-                 && if *chat {
-@@ -732,6 +846,13 @@ impl PcbApp {
+         if let Some(pending) = self.remote_check.request.as_ref() {
+             let valid = pending.valid(self);
+             // The captured source validates its board; MCP does not depend on the focused view.
+@@ -1178,6 +1291,13 @@ impl PcbApp {
          if self.remote_check.queue.busy() {
              ctx.request_repaint_after(Duration::from_millis(8));
          }
@@ -245,8 +222,8 @@ index 8cdccad..e9bac20 100644
 +        }
      }
  
-     /// Use the bounded worker for prepared copper edits and footprint revisions. Parameter and policy checks remain shared.
-@@ -1200,6 +1321,7 @@ fn listen(
+     /// Use the bounded worker for prepared copper edits, footprint revisions and matching-group
+@@ -1803,6 +1923,7 @@ fn listen(
      token: &Token,
      stop: &AtomicBool,
      generation: &AtomicU64,
@@ -254,16 +231,16 @@ index 8cdccad..e9bac20 100644
      send: &SyncSender<Request>,
      ctx: &egui::Context,
      wait: Waits,
-@@ -1223,7 +1345,7 @@ fn listen(
+@@ -1827,7 +1948,7 @@ fn listen(
                      _ => break,
                  },
              };
--            match thread::Builder::new().spawn_scoped(scope, move || serve_peer(peer, token, stop, generation, send, ctx, wait)) {
-+            match thread::Builder::new().spawn_scoped(scope, move || serve_peer(peer, token, stop, generation, agent, send, ctx, wait)) {
+-            match thread::Builder::new().spawn_scoped(scope, move || serve_peer(peer, token, stop, generation, send, ctx, wait, timing_sink)) {
++            match thread::Builder::new().spawn_scoped(scope, move || serve_peer(peer, token, stop, generation, agent, send, ctx, wait, timing_sink)) {
                  Ok(worker) => workers.push(worker),
                  Err(_) => thread::park_timeout(ACCEPT_POLL),
              }
-@@ -1275,6 +1397,7 @@ fn serve_peer(
+@@ -1999,6 +2120,7 @@ fn serve_peer(
      token: &Token,
      stop: &AtomicBool,
      generation: &AtomicU64,
@@ -271,8 +248,8 @@ index 8cdccad..e9bac20 100644
      send: &SyncSender<Request>,
      ctx: &egui::Context,
      wait: Waits,
-@@ -1310,6 +1433,13 @@ fn serve_peer(
-         let _ = peer.send(&failed_reply(&failure));
+@@ -2096,6 +2218,13 @@ fn serve_peer(
+         );
          return;
      }
 +    // Patch 0013: the agent's stop is answered here, on this socket worker, while the editor
@@ -282,6 +259,6 @@ index 8cdccad..e9bac20 100644
 +        let _ = peer.send(&operations_reply(agent, &body["params"]));
 +        return;
 +    }
+     let trace = crate::diagnostics::RequestTrace::new(&body);
      let (reply, response) = mpsc::sync_channel(1);
      let budget = wait.for_request(&body);
-     let deferred = is_deferred_job(&body);

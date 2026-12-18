@@ -1,10 +1,5 @@
-# PCBZ render server patch 0005 (U4): host-set read-only scope for a running session.
-# Why: a licence that lapses or a lease another process takes must turn a LIVE session read-only; Session::with_scope only sets it at
-# construction. Session::set_scope is a host method, not a command, so no protocol request reaches it. PcbApp::set_read_only(reason)
-# wraps it and shows the reason on the status bar.
-
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index ffc371b..0810f8e 100644
+index 802d54090..5cd6b4be9 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -51,6 +51,15 @@ impl PcbApp {
@@ -24,7 +19,7 @@ index ffc371b..0810f8e 100644
      pub fn is_busy(&self) -> bool {
          self.startup_open.is_some() || self.files.busy()
 diff --git a/crates/engine/src/session_scope.rs b/crates/engine/src/session_scope.rs
-index 617e91a..f6db330 100644
+index d198b96cf..1d1070acc 100644
 --- a/crates/engine/src/session_scope.rs
 +++ b/crates/engine/src/session_scope.rs
 @@ -42,7 +42,14 @@ impl Session {

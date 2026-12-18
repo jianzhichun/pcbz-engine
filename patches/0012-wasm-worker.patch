@@ -1,32 +1,9 @@
-# PCBZ wasm page patch 0012: the editor on a worker-owned OffscreenCanvas, its bundled CJK face,
-# the read-only switch and the export guard.
-# Why: the page and the chat share the host's one main thread, so the wasm editor must never run
-# there (red line a). A dedicated Worker gets the canvas with transferControlToOffscreen(); this
-# patch adds the worker-side host that turns that OffscreenCanvas into a wgpu surface (WebGPU, else
-# WebGL2), builds the app with a wasm constructor (a worker has no document, CreationContext or
-# LocalStorage), and runs one egui pass per call with the page's input JSON (the render server's
-# InputEvent vocabulary, copied because that crate is a native binary). egui's repaint request calls
-# the page's `pcbzWorkerWake`, so an idle editor still answers a queued host request.
-# Chinese project, sheet and net names need a bundled face: the page pushes an OFL subset into
-# `pcbcraft_chrome::fonts` before the app is built, and the wasm branch of the CJK fallback uses it
-# (desktop still probes its system fonts). `pcbz_host_read_only` turns the running session read-only
-# for the licence gate; the save route refuses as well. The three inline export downloads call the
-# page's `pcbzOnExport` when it is present, so a host page never produces an unstamped download;
-# a plain browser keeps its download UI.
-# Files touched: apps/pcbcraft-web/{Cargo.toml, src/main.rs, new src/worker/{mod,input}.rs};
-# crates/app/src/{new worker_app.rs, lib.rs module + host_tick read-only + host-mode New/Open guards
-# + a keep-alive repaint while a file job runs, host.rs request and host-page flag, the three export
-# inline-JS guards, project_files.rs and project_files/web.rs for a larger encode slice on the host
-# page}; crates/chrome/src/fonts.rs (bundled wasm face).
-# No eframe change: wgpu already accepts SurfaceTarget::OffscreenCanvas; the page's worker calls
-# this app's exports instead of eframe's WebRunner.
-
 diff --git a/Cargo.lock b/Cargo.lock
-index 9174afe..0c477fd 100644
+index 4c630901f..66f2250b6 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3234,10 +3234,14 @@ name = "pcbcraft-web"
- version = "0.2.0"
+@@ -4133,10 +4133,14 @@ name = "pcbcraft-web"
+ version = "0.3.0"
  dependencies = [
   "eframe",
 + "egui",
@@ -41,7 +18,7 @@ index 9174afe..0c477fd 100644
   "wasm-bindgen-futures",
   "web-sys",
 diff --git a/apps/pcbcraft-web/Cargo.toml b/apps/pcbcraft-web/Cargo.toml
-index 84346b1..4bf9e34 100644
+index 4eb283185..a3165cbe3 100644
 --- a/apps/pcbcraft-web/Cargo.toml
 +++ b/apps/pcbcraft-web/Cargo.toml
 @@ -7,15 +7,24 @@ rust-version.workspace = true
@@ -68,10 +45,10 @@ index 84346b1..4bf9e34 100644
  js-sys = "0.3"
  wasm-bindgen = "0.2"
  wasm-bindgen-futures = "0.4"
--web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement"] }
-+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "OffscreenCanvas"] }
+-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "Animation"] }
++web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "Animation", "OffscreenCanvas"] }
 diff --git a/apps/pcbcraft-web/src/main.rs b/apps/pcbcraft-web/src/main.rs
-index 6ef2abd..f4aafff 100644
+index 408c98c0a..c0e317290 100644
 --- a/apps/pcbcraft-web/src/main.rs
 +++ b/apps/pcbcraft-web/src/main.rs
 @@ -1,6 +1,7 @@
@@ -82,10 +59,10 @@ index 6ef2abd..f4aafff 100644
 +//! (patch 0012) on a transferred OffscreenCanvas. Build with `trunk build --release` from this
 +//! directory. The output goes to `dist/web`.
  
- #[cfg(target_arch = "wasm32")]
- fn main() {
-@@ -34,6 +35,69 @@ fn main() {
-     });
+ /// Start PCBCraft in the page's canvas. In the isolated fill worker, which imports this module
+ /// too, there is no window, so it returns at once without starting a UI. Without the canvas it
+@@ -86,6 +87,69 @@ fn loading_animation_ms(window: &web_sys::Window) -> f64 {
+         .unwrap_or(LOADING_MIN_MS)
  }
  
 +/// PCBZ wasm page: the worker host. Imported by the page's module worker, not by the main-thread
@@ -156,7 +133,7 @@ index 6ef2abd..f4aafff 100644
  #[wasm_bindgen::prelude::wasm_bindgen]
 diff --git a/apps/pcbcraft-web/src/worker/input.rs b/apps/pcbcraft-web/src/worker/input.rs
 new file mode 100644
-index 0000000..0d43399
+index 000000000..0d43399b4
 --- /dev/null
 +++ b/apps/pcbcraft-web/src/worker/input.rs
 @@ -0,0 +1,157 @@
@@ -319,7 +296,7 @@ index 0000000..0d43399
 +}
 diff --git a/apps/pcbcraft-web/src/worker/mod.rs b/apps/pcbcraft-web/src/worker/mod.rs
 new file mode 100644
-index 0000000..0275ee3
+index 000000000..0275ee338
 --- /dev/null
 +++ b/apps/pcbcraft-web/src/worker/mod.rs
 @@ -0,0 +1,417 @@
@@ -741,10 +718,10 @@ index 0000000..0275ee3
 +    });
 +}
 diff --git a/crates/app/src/board_outputs.rs b/crates/app/src/board_outputs.rs
-index d52718c..c2d8afa 100644
+index a54def17a..1e6923772 100644
 --- a/crates/app/src/board_outputs.rs
 +++ b/crates/app/src/board_outputs.rs
-@@ -209,6 +209,8 @@ use wasm_bindgen::prelude::*;
+@@ -322,6 +322,8 @@ use wasm_bindgen::prelude::*;
  #[cfg(all(target_arch = "wasm32", not(test)))]
  #[wasm_bindgen(inline_js = "
  export function downloadFabrication(bytes,name,type){
@@ -754,7 +731,7 @@ index d52718c..c2d8afa 100644
      let a;
      let requested=false;
 diff --git a/crates/app/src/board_setup/profile_io.rs b/crates/app/src/board_setup/profile_io.rs
-index 8b2436a..7328608 100644
+index 8b2436afc..732860870 100644
 --- a/crates/app/src/board_setup/profile_io.rs
 +++ b/crates/app/src/board_setup/profile_io.rs
 @@ -128,7 +128,7 @@ use wasm_bindgen::prelude::*;
@@ -767,7 +744,7 @@ index 8b2436a..7328608 100644
  extern "C" {
      #[wasm_bindgen(js_name=pickSetupProfile)]
 diff --git a/crates/app/src/host.rs b/crates/app/src/host.rs
-index 52b4cb5..4b71072 100644
+index 52b4cb52d..4b71072b0 100644
 --- a/crates/app/src/host.rs
 +++ b/crates/app/src/host.rs
 @@ -18,10 +18,28 @@ pub(crate) enum Request {
@@ -818,10 +795,10 @@ index 52b4cb5..4b71072 100644
  pub(crate) fn take() -> Option<Request> {
      let mut queue = REQUESTS.lock().ok()?;
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index e4c7b81..4114a66 100644
+index 5f12717db..a4fd14733 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -59,6 +59,8 @@ mod hierarchy;
+@@ -78,6 +78,8 @@ mod hierarchy;
  mod home;
  #[cfg(target_arch = "wasm32")]
  pub mod host;
@@ -830,7 +807,7 @@ index e4c7b81..4114a66 100644
  mod inline_text;
  mod inspection_selection;
  mod issue_report;
-@@ -833,6 +835,13 @@ impl PcbApp {
+@@ -1087,6 +1089,13 @@ impl PcbApp {
  
      /// Start a new project, first asking whether to save any unsaved changes it would replace.
      fn new_project(&mut self, ctx: &egui::Context) {
@@ -844,7 +821,7 @@ index e4c7b81..4114a66 100644
          self.unless_unsaved(unsaved::Then::New, ctx);
      }
  
-@@ -878,6 +887,13 @@ impl PcbApp {
+@@ -1132,6 +1141,13 @@ impl PcbApp {
  
      /// Open a file that replaces the current session, first asking whether to save unsaved changes.
      fn open_project_file(&mut self, ctx: &egui::Context) {
@@ -858,7 +835,7 @@ index e4c7b81..4114a66 100644
          self.unless_unsaved(unsaved::Then::Open, ctx);
      }
  
-@@ -3292,6 +3308,9 @@ impl PcbApp {
+@@ -4204,6 +4220,9 @@ impl PcbApp {
                      }
                      self.save_project_file(None, ctx);
                  }
@@ -868,7 +845,7 @@ index e4c7b81..4114a66 100644
                  host::Request::Command { id, params } => {
                      if self.files.busy() {
                          host::retry(host::Request::Command { id, params });
-@@ -3312,9 +3331,17 @@ impl PcbApp {
+@@ -4224,9 +4243,17 @@ impl PcbApp {
                  "project": project,
                  "message": self.message,
                  "notice": self.file_notice,
@@ -887,7 +864,7 @@ index e4c7b81..4114a66 100644
  
      /// Adopt project file results and handle Close before considering a timed Save, even in
 diff --git a/crates/app/src/library_editors/io.rs b/crates/app/src/library_editors/io.rs
-index 0b157d4..63cab8a 100644
+index 0b157d441..63cab8a6f 100644
 --- a/crates/app/src/library_editors/io.rs
 +++ b/crates/app/src/library_editors/io.rs
 @@ -170,7 +170,7 @@ use wasm_bindgen::prelude::*;
@@ -900,10 +877,10 @@ index 0b157d4..63cab8a 100644
  extern "C" {
      #[wasm_bindgen(js_name=pickLibraryItem)]
 diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
-index 282e5d7..396ec62 100644
+index 6c1d3dd6a..4392edf11 100644
 --- a/crates/app/src/project_files.rs
 +++ b/crates/app/src/project_files.rs
-@@ -711,7 +711,21 @@ impl ProjectFiles {
+@@ -884,7 +884,21 @@ impl ProjectFiles {
          let job = self.job.as_mut()?;
          #[cfg(target_arch = "wasm32")]
          if let Some(download) = &mut job.download {
@@ -925,9 +902,9 @@ index 282e5d7..396ec62 100644
 +            }
          }
          let revision = job.revision;
-         let result = match job.receiver.try_recv() {
+         let received = job.receiver.try_recv();
 diff --git a/crates/app/src/project_files/web.rs b/crates/app/src/project_files/web.rs
-index 0a7c9bc..6cea7b0 100644
+index 0a7c9bc15..6cea7b04c 100644
 --- a/crates/app/src/project_files/web.rs
 +++ b/crates/app/src/project_files/web.rs
 @@ -114,6 +114,8 @@ pub(super) fn open_bytes(bytes: Arc<[u8]>) -> Result<Outcome, String> {
@@ -977,7 +954,7 @@ index 0a7c9bc..6cea7b0 100644
  }
 diff --git a/crates/app/src/worker_app.rs b/crates/app/src/worker_app.rs
 new file mode 100644
-index 0000000..5fec4a1
+index 000000000..5fec4a13c
 --- /dev/null
 +++ b/crates/app/src/worker_app.rs
 @@ -0,0 +1,44 @@
@@ -1026,10 +1003,10 @@ index 0000000..5fec4a1
 +    }
 +}
 diff --git a/crates/chrome/src/fonts.rs b/crates/chrome/src/fonts.rs
-index 1ca503a..dcf7d15 100644
+index 248634521..99aa4d3d5 100644
 --- a/crates/chrome/src/fonts.rs
 +++ b/crates/chrome/src/fonts.rs
-@@ -43,6 +43,18 @@ pub(crate) fn hebrew_fallback() -> Option<&'static Arc<FontData>> {
+@@ -41,6 +41,18 @@ pub(crate) fn hebrew_fallback() -> Option<&'static Arc<FontData>> {
      FALLBACK.get_or_init(load_hebrew_fallback).as_ref()
  }
  
@@ -1045,10 +1022,10 @@ index 1ca503a..dcf7d15 100644
 +    let _ = BUNDLED_CJK.set(bytes);
 +}
 +
- /// The system font that covers Han characters, probed once like the Hebrew one.
- fn cjk_fallback() -> Option<&'static Arc<FontData>> {
-     static FALLBACK: OnceLock<Option<Arc<FontData>>> = OnceLock::new();
-@@ -89,7 +101,8 @@ fn load_cjk_fallback() -> Option<Arc<FontData>> {
+ /// The first installed face that draws Simplified Chinese, shared by locale selection and every
+ /// egui context. `None` on the web: a CJK face must be bundled or fetched there.
+ pub(crate) fn chinese_fallback() -> Option<&'static Arc<FontData>> {
+@@ -179,7 +191,8 @@ fn load_chinese_fallback() -> Option<Arc<FontData>> {
  
      #[cfg(target_arch = "wasm32")]
      {

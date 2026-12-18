@@ -1,15 +1,5 @@
-# patch 0014: no upstream links in a host build
-#
-# Why: in the native render server (patch 0010) and the wasm page (patch 0012) the app is drawn inside AngAI, a
-# different product: user-visible text and links must not carry the upstream project name or open its pages. Host builds
-# get no "Report a bug" button, no Help -> Report an Issue item and no link in About; a part's datasheet links are the
-# user data and stay.
-#
-# files: crates/app/src/lib.rs (the host flag and the four gated sites), embedded.rs / worker_app.rs (their constructors
-# mark the build). Additive and guarded; a normal desktop build is unchanged.
-
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index 33b43d1..21b58ba 100644
+index f931efefb..2448b0633 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -18,6 +18,7 @@ impl PcbApp {
@@ -21,10 +11,10 @@ index 33b43d1..21b58ba 100644
          // Detached editor windows become windows inside the host's surface (egui's embedded
          // viewports): there is no operating system to give them real ones.
 diff --git a/crates/app/src/issue_report.rs b/crates/app/src/issue_report.rs
-index 64042f4..09065c8 100644
+index 4e03fc9b0..aa1679f01 100644
 --- a/crates/app/src/issue_report.rs
 +++ b/crates/app/src/issue_report.rs
-@@ -242,7 +242,7 @@ pub(crate) fn show(ctx: &egui::Context, draft: &mut Draft) -> Outcome {
+@@ -254,7 +254,7 @@ pub(crate) fn show(ctx: &egui::Context, draft: &mut Draft) -> Outcome {
                  if controls::enabled_button(ui, draft.saving.is_none(), "Save report").clicked() {
                      draft.save(ui.ctx());
                  }
@@ -34,10 +24,10 @@ index 64042f4..09065c8 100644
                      if !complete {
                          ui.ctx().copy_text(draft.text());
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 4114a66..0849760 100644
+index a4fd14733..290f833b3 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -139,6 +139,30 @@ use project_files::SaveFormat;
+@@ -187,6 +187,30 @@ use project_files::SaveFormat;
  
  const VERSION: &str = env!("CARGO_PKG_VERSION");
  const BUILD_SHA: Option<&str> = option_env!("PCBCRAFT_BUILD_SHA");
@@ -68,7 +58,7 @@ index 4114a66..0849760 100644
  const PREFERENCES_KEY: &str = "pcbcraft.preferences";
  #[cfg(not(target_arch = "wasm32"))]
  const RECENT_PROJECTS_KEY: &str = "pcbcraft.recent_projects";
-@@ -223,7 +247,7 @@ fn help_menu(ui: &mut Ui) -> Option<Help> {
+@@ -236,7 +260,7 @@ fn help_menu(ui: &mut Ui) -> Option<Help> {
      if MenuItem::new("Keyboard Shortcuts").icon(MenuIcon::Keyboard).show(ui) {
          pick = Some(Help::Shortcuts);
      }
@@ -77,19 +67,19 @@ index 4114a66..0849760 100644
          pick = Some(Help::Report);
      }
      #[cfg(not(target_arch = "wasm32"))]
-@@ -263,7 +287,7 @@ fn utilities(ui: &mut Ui, width: f32, assistant: Option<(bool, bool)>, update: O
+@@ -283,7 +307,7 @@ fn utilities(
      if width >= 950.0 {
-         ui.label(dim(format!("v{}", display_version())));
+         ui.label(shell::dim_in(ui, format!("v{}", display_version())));
          ui.add_space(Tokens::get().space_8);
 -        if menu::labeled_action(ui, MenuIcon::Bug, "Report a bug").clicked() {
 +        if !host_build() && menu::labeled_action(ui, MenuIcon::Bug, "Report a bug").clicked() {
              picked.help = Some(Help::Report);
          }
      }
-@@ -1283,7 +1307,11 @@ impl PcbApp {
+@@ -1562,7 +1586,11 @@ impl PcbApp {
          match pick {
              Help::About => self.dialog = Dialog::About,
-             Help::Shortcuts => self.dialog = Dialog::Preferences(preferences::PreferencesWindow::at_shortcuts(self.preferences)),
+             Help::Shortcuts => self.open_preferences_with(preferences::PreferencesWindow::at_shortcuts),
 -            Help::Report => self.open_report(),
 +            Help::Report => {
 +                if !host_build() {
@@ -99,7 +89,7 @@ index 4114a66..0849760 100644
              #[cfg(not(target_arch = "wasm32"))]
              Help::CheckUpdates => {
                  self.updater.request_manual();
-@@ -3152,7 +3180,9 @@ impl PcbApp {
+@@ -3941,7 +3969,9 @@ impl PcbApp {
                      ui.label(dim("MIT OR Apache-2.0. Third-party notices are in ATTRIBUTION.md."));
                      workspace::ribbon_licenses(ui);
                      pcbcraft_chrome::fonts::licenses(ui);
@@ -111,7 +101,7 @@ index 4114a66..0849760 100644
                  });
                  if reporting {
 diff --git a/crates/app/src/worker_app.rs b/crates/app/src/worker_app.rs
-index 5fec4a1..70debb3 100644
+index 5fec4a13c..70debb33b 100644
 --- a/crates/app/src/worker_app.rs
 +++ b/crates/app/src/worker_app.rs
 @@ -15,6 +15,7 @@ impl PcbApp {

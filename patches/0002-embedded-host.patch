@@ -1,6 +1,6 @@
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
 new file mode 100644
-index 0000000..f763ff6
+index 000000000..19dec2988
 --- /dev/null
 +++ b/crates/app/src/embedded.rs
 @@ -0,0 +1,58 @@
@@ -34,7 +34,7 @@ index 0000000..f763ff6
 +            board_appearance: board_appearance::Appearance::from_storage(storage.and_then(|s| s.get_string(board_appearance::STORAGE_KEY))),
 +            routing_presets: board_presets::Presets::from_storage(storage.and_then(|s| s.get_string(board_presets::STORAGE_KEY))),
 +            views,
-+            files: project_files::ProjectFiles::with_desktop_history(None, None),
++            files: project_files::ProjectFiles::with_desktop_history(None, None, None),
 +            assistant: assistant::Assistant::from_setting(None, None),
 +            startup_open: project,
 +            ..Self::default()
@@ -63,10 +63,10 @@ index 0000000..f763ff6
 +    }
 +}
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 7b463e7..c3588c2 100644
+index c7039616b..30de9a90d 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -49,6 +49,8 @@ mod editor_layout;
+@@ -68,6 +68,8 @@ mod editor_layout;
  mod editor_view;
  mod editor_windows;
  mod editor_workspace;

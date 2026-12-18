@@ -1,10 +1,5 @@
-# PCBZ render server patch 0006 (U5): the live control server answers project.snapshot_packed.
-# Why: patch 0001 gave the headless engine a snapshot_project tool (method project.snapshot_packed). `pcbcraft-cli mcp --connect` serves the same
-# tool list, so against a live editor it needs the live server to answer the same method, with the same reply. Also PcbApp::start_control:
-# start the live endpoint from the host (loopback, request wait chosen by the host) and hand back (port, secret); no token or discovery file.
-
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index 0810f8e..d680fa4 100644
+index 5cd6b4be9..9495657e5 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -60,6 +60,17 @@ impl PcbApp {
@@ -26,10 +21,10 @@ index 0810f8e..d680fa4 100644
      pub fn is_busy(&self) -> bool {
          self.startup_open.is_some() || self.files.busy()
 diff --git a/crates/mcp/src/backend.rs b/crates/mcp/src/backend.rs
-index 65d7300..f6537a1 100644
+index b154668d3..fadb82fdf 100644
 --- a/crates/mcp/src/backend.rs
 +++ b/crates/mcp/src/backend.rs
-@@ -172,7 +172,7 @@ impl Backend for Headless {
+@@ -752,7 +752,7 @@ impl Headless {
  
  /// The open project as the portable `.pc` archive the desktop app writes, base64-encoded, with
  /// the session revision it captures. The host stores it; this process writes no file.
@@ -39,22 +34,22 @@ index 65d7300..f6537a1 100644
      let bytes = pcbcraft_engine::persistence::encode_packed(project).map_err(|e| Failure::new(ErrorCode::Unavailable, e))?;
      Ok(json!({"revision": session.revision(), "bytes": bytes.len(), "archive_base64": base64(&bytes)}))
 diff --git a/crates/mcp/src/live.rs b/crates/mcp/src/live.rs
-index 4873a56..0f9059c 100644
+index 5a57554b3..31e3b4b31 100644
 --- a/crates/mcp/src/live.rs
 +++ b/crates/mcp/src/live.rs
-@@ -13,7 +13,10 @@ use serde_json::{Value, json};
+@@ -20,7 +20,10 @@ use serde_json::{Value, json};
  
  use crate::{
      Failure,
--    backend::{Backend, api_metadata, call_session, command_id, describe_engine_commands, execute_warnings, is_window_command, legacy_api_metadata},
+-    backend::{api_metadata, call_session, command_id, describe_engine_commands, execute_warnings, headless_only_refusal, is_window_command},
 +    backend::{
-+        Backend, api_metadata, call_session, command_id, describe_engine_commands, execute_warnings, is_window_command, legacy_api_metadata,
++        api_metadata, call_session, command_id, describe_engine_commands, execute_warnings, headless_only_refusal, is_window_command,
 +        snapshot_packed,
 +    },
  };
- 
- /// Environment variable used by the desktop configuration and the MCP CLI.
-@@ -379,6 +382,9 @@ fn call_editor_with_commit_limit(
+ #[cfg(not(target_arch = "wasm32"))]
+ use crate::{
+@@ -733,6 +736,9 @@ fn call_editor_with_commit_limit(
          }
          "project.inspect" | "project.cross_probe" | "project.resolve_counterparts" => call_session(editor.session(), method, params),
          "editor.inspect" => Ok(editor.inspect()),
@@ -64,3 +59,17 @@ index 4873a56..0f9059c 100644
          "engine.execute" => {
              let id = command_id(params)?;
              if id.starts_with("ui.") {
+@@ -890,6 +896,13 @@ fn call_editor_with_commit_limit_timed(
+             timing.execute_ns = timing.execute_ns.saturating_add(elapsed_ns(exec_start));
+             Ok(value)
+         }
++        "project.snapshot_packed" => {
++            timing.editor_dispatch_ns = timing.editor_dispatch_ns.saturating_add(elapsed_ns(dispatch_start));
++            let exec_start = Instant::now();
++            let value = snapshot_packed(editor.session());
++            timing.execute_ns = timing.execute_ns.saturating_add(elapsed_ns(exec_start));
++            value
++        }
+         "engine.execute" => {
+             let id = match command_id(params) {
+                 Ok(id) => id,

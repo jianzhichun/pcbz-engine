@@ -1,13 +1,5 @@
-# PCBZ render server patch 0010 (U2, the rest): the entry points an embedded host owns.
-# Why: the M2 review drove the pane and found three one-click ways around the host. File > New Project, Ctrl+N, Open, Open
-# recent and the Home tiles replaced the host's project (the host saves what the editor holds, so the replacement would be written
-# over the bound file); Help > Connect AI assistants > Disable connection dropped the control endpoint the host's chat uses (and
-# Enable would start one the host does not know); the Assistant button, its shortcut and the AI preferences page started a second
-# model client (agent probes, keychain, HTTPS). Embedded: those actions show a status line instead, the AI features stay off, the
-# status bar drops "Local MCP enabled". Guards only: nothing changes when the flag is false.
-
 diff --git a/crates/app/src/assistant/settings.rs b/crates/app/src/assistant/settings.rs
-index 5d60991..a37fe99 100644
+index 5770f15d4..f6fd0e03f 100644
 --- a/crates/app/src/assistant/settings.rs
 +++ b/crates/app/src/assistant/settings.rs
 @@ -116,6 +116,13 @@ impl Assistant {
@@ -25,7 +17,7 @@ index 5d60991..a37fe99 100644
          if self.settings.show_features {
              self.ensure_detection(ui.ctx());
 diff --git a/crates/app/src/embedded.rs b/crates/app/src/embedded.rs
-index c9a59a8..33b43d1 100644
+index be09e2621..f931efefb 100644
 --- a/crates/app/src/embedded.rs
 +++ b/crates/app/src/embedded.rs
 @@ -8,6 +8,11 @@
@@ -52,17 +44,17 @@ index c9a59a8..33b43d1 100644
 @@ -34,7 +41,7 @@ impl PcbApp {
              routing_presets: board_presets::Presets::from_storage(storage.and_then(|s| s.get_string(board_presets::STORAGE_KEY))),
              views,
-             files: project_files::ProjectFiles::with_desktop_history(None, None),
+             files: project_files::ProjectFiles::with_desktop_history(None, None, None),
 -            assistant: assistant::Assistant::from_setting(None, None),
 +            assistant: assistant::Assistant::from_setting(None, Some(r#"{"show_features":false}"#)),
              startup_open: project,
              embedded: true,
              ..Self::default()
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index ec661cb..5695d60 100644
+index 7ed1c1906..dbea35508 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -2039,7 +2039,7 @@ impl PcbApp {
+@@ -2542,7 +2542,7 @@ impl PcbApp {
                      ui.label(dim(text)).on_hover_text("Pointer position on the grid");
                  }
                  #[cfg(not(target_arch = "wasm32"))]
@@ -71,7 +63,7 @@ index ec661cb..5695d60 100644
                      ui.label(dim("Local MCP enabled"));
                  }
                  // Laid out with the right end, so a long name or hint truncates before it rather than hide it.
-@@ -3164,6 +3164,12 @@ impl PcbApp {
+@@ -4044,6 +4044,12 @@ impl PcbApp {
      /// Synthetic input may still revoke the endpoint or close this dialog.
      #[cfg(not(target_arch = "wasm32"))]
      fn local_mcp_dialog(&mut self, ctx: &egui::Context, mut error: Option<String>, mut copied: bool) {
@@ -85,10 +77,10 @@ index ec661cb..5695d60 100644
          let dismissed = shell::dialog(ctx, "local_mcp", "Connect AI assistants", |ui| {
              if let Some(control) = &self.live_control {
 diff --git a/crates/app/src/unsaved.rs b/crates/app/src/unsaved.rs
-index fc132d6..d98b957 100644
+index b1fdc4b0b..8d42ef9b5 100644
 --- a/crates/app/src/unsaved.rs
 +++ b/crates/app/src/unsaved.rs
-@@ -66,6 +66,12 @@ impl PcbApp {
+@@ -69,6 +69,12 @@ impl PcbApp {
      /// Carry out `then` at once when nothing unsaved would be lost, otherwise ask first.
      /// Displacing a remap form retires its review without editing either document.
      pub(crate) fn unless_unsaved(&mut self, then: Then, ctx: &egui::Context) {

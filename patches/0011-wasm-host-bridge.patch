@@ -1,27 +1,8 @@
-# PCBZ wasm page patch 0011: the page's own project route across the WebAssembly boundary.
-# Why: the PCBZ page runs upstream's browser editor (apps/pcbcraft-web, eframe on a canvas) inside the
-# product pane. The host must load and save the session's .pcbz through the plugin's routes instead of
-# the browser's file dialog and download UI. The editor already has one browser edge for each: pickProject
-# (a file input) and downloadProject (an anchor download) in crates/app/src/project_files/web.rs. This patch
-# keeps both as the plain-browser fallback and, when the host page provides globalThis.pcbzHostPick /
-# globalThis.pcbzOnSave, routes through those instead. A small queue in the new crates/app/src/host.rs is
-# drained at the start of the editor frame: load goes through ProjectFiles::open -> web::open_bytes (the
-# same validation, decoding and migration as an upload), save through ProjectFiles::save (the same encoder,
-# unchanged-byte reuse and upgrade notices as a download), and a command through PcbApp::run (the same path
-# as a menu item), so the editor itself is unchanged. A queued request also asks egui for a frame: an idle
-# page does not repaint, so without that the first host call after startup would wait forever. The exports
-# live in the web runner, not in the app library, so a binary's wasm-bindgen glue carries them as it already
-# carries pcbcraft_fill_worker.
-# Functions touched: project_files/web.rs pickProject/setUnsaved/downloadProject (inline JS guards),
-# web::open split into open + open_bytes; project_files.rs ProjectFiles::open_host added; lib.rs host_tick
-# and its call at the top of frame_inner, pub mod host; new host.rs; apps/pcbcraft-web/src/main.rs exports
-# pcbz_host_open, pcbz_host_save, pcbz_host_command, pcbz_host_status.
-
 diff --git a/apps/pcbcraft-web/src/main.rs b/apps/pcbcraft-web/src/main.rs
-index 79e786e..6ef2abd 100644
+index d19b1df7e..408c98c0a 100644
 --- a/apps/pcbcraft-web/src/main.rs
 +++ b/apps/pcbcraft-web/src/main.rs
-@@ -43,6 +43,36 @@ pub fn pcbcraft_fill_worker(request: &str, progress: &js_sys::Function) -> Strin
+@@ -95,6 +95,36 @@ pub fn pcbcraft_fill_worker(request: &str, progress: &js_sys::Function) -> Strin
      })
  }
  
@@ -60,7 +41,7 @@ index 79e786e..6ef2abd 100644
      eprintln!("pcbcraft-web only runs in a browser. Build it with `trunk build --release` from apps/pcbcraft-web.");
 diff --git a/crates/app/src/host.rs b/crates/app/src/host.rs
 new file mode 100644
-index 0000000..52b4cb5
+index 000000000..52b4cb52d
 --- /dev/null
 +++ b/crates/app/src/host.rs
 @@ -0,0 +1,92 @@
@@ -158,10 +139,10 @@ index 0000000..52b4cb5
 +}
 \ No newline at end of file
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 5695d60..e4c7b81 100644
+index dbea35508..5f12717db 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -57,6 +57,8 @@ mod field_actions;
+@@ -76,6 +76,8 @@ mod field_actions;
  mod footprint_assignment;
  mod hierarchy;
  mod home;
@@ -170,7 +151,7 @@ index 5695d60..e4c7b81 100644
  mod inline_text;
  mod inspection_selection;
  mod issue_report;
-@@ -3265,6 +3267,56 @@ impl PcbApp {
+@@ -4177,6 +4179,56 @@ impl PcbApp {
          self.frame_inner(ui, false);
      }
  
@@ -227,7 +208,7 @@ index 5695d60..e4c7b81 100644
      /// Adopt project file results and handle Close before considering a timed Save, even in
      /// a logic-only native pass. Repaint hosts when adoption or finishing a job changes them.
      fn project_file_tick(&mut self, ctx: &egui::Context) {
-@@ -3346,6 +3398,10 @@ impl PcbApp {
+@@ -4295,6 +4347,10 @@ impl PcbApp {
      /// path uses the same monotonic clock as logic-only passes; embedded hosts use input time.
      fn frame_inner(&mut self, ui: &mut Ui, _native_framework: bool) {
          let ctx = ui.ctx().clone();
@@ -235,14 +216,14 @@ index 5695d60..e4c7b81 100644
 +        // through the same open, save and catalog-command paths as the menus below.
 +        #[cfg(target_arch = "wasm32")]
 +        self.host_tick(&ctx);
-         // Apply source availability before restored readers capture their catalog generation.
-         self.sync_library_preferences();
-         #[cfg(not(target_arch = "wasm32"))]
+         // The launch splash takes keyboard input before any shortcut dispatch can act on it.
+         if let Some(splash) = &mut self.launch_splash {
+             splash.take_input(&ctx);
 diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
-index c256d50..282e5d7 100644
+index d1b6aff24..6c1d3dd6a 100644
 --- a/crates/app/src/project_files.rs
 +++ b/crates/app/src/project_files.rs
-@@ -571,6 +571,23 @@ impl ProjectFiles {
+@@ -724,6 +724,23 @@ impl ProjectFiles {
          Ok(())
      }
  
@@ -267,7 +248,7 @@ index c256d50..282e5d7 100644
      /// Browser exports of migrated files encode the current schema instead of reusing old bytes.
      pub(super) fn save(&mut self, session: &Session, encoding: Option<SaveFormat>, ctx: &egui::Context) -> Result<(), String> {
 diff --git a/crates/app/src/project_files/web.rs b/crates/app/src/project_files/web.rs
-index b9e1a3b..0a7c9bc 100644
+index b9e1a3bbb..0a7c9bc15 100644
 --- a/crates/app/src/project_files/web.rs
 +++ b/crates/app/src/project_files/web.rs
 @@ -14,6 +14,8 @@ use super::{Outcome, Saved, Upgrades, download};

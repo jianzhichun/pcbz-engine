@@ -1,15 +1,8 @@
-# PCBZ render server patch 0008 (U7): the product name a user sees is PCBZ.
-# Why: customer-visible text must not carry the upstream product name. Strings only (app-bar wordmark, About, window title, menus, dialogs,
-# status and settings text, file filter names, window command summaries, the engine messages the editor shows: a paste that is not a
-# design fragment, a ZIP that is not a fabrication package, an original part's provenance) and the upstream tests that assert them.
-# Identifiers, storage keys, licence texts, file headers and the engine's other messages (which only the model reads, through the plugin's
-# wording) are not touched.
-
 diff --git a/crates/app/src/assistant.rs b/crates/app/src/assistant.rs
-index e2689ea..dd4c95d 100644
+index 71ebf0e30..6693c095b 100644
 --- a/crates/app/src/assistant.rs
 +++ b/crates/app/src/assistant.rs
-@@ -763,7 +763,7 @@ impl Assistant {
+@@ -804,7 +804,7 @@ impl Assistant {
                                  ui.label(dim(format!("{}: sign in from a terminal, then Retry.", method.name)));
                              }
                              craft_agents::acp::AuthKind::EnvVar { vars } => {
@@ -19,10 +12,10 @@ index e2689ea..dd4c95d 100644
                          }
                      }
 diff --git a/crates/app/src/assistant/settings.rs b/crates/app/src/assistant/settings.rs
-index 18e66cc..5d60991 100644
+index d45e6ca35..5770f15d4 100644
 --- a/crates/app/src/assistant/settings.rs
 +++ b/crates/app/src/assistant/settings.rs
-@@ -147,8 +147,8 @@ impl Assistant {
+@@ -145,8 +145,8 @@ impl Assistant {
                  }
              });
              let mut automatic = self.settings.agents.auto_approve_bridge;
@@ -33,7 +26,7 @@ index 18e66cc..5d60991 100644
                       request in the agent's own words, which shows that the call comes from it, at the cost of a \
                       second question for commands the mode asks about.",
              );
-@@ -425,7 +425,7 @@ impl Assistant {
+@@ -423,7 +423,7 @@ impl Assistant {
                      ui.label(dim("A program that speaks the Agent Client Protocol, with its arguments. It runs without a shell."));
                  } else {
                      ui.label(dim(
@@ -42,7 +35,7 @@ index 18e66cc..5d60991 100644
                      ));
                      if form.key_stored {
                          pcbcraft_chrome::controls::checkbox(ui, &mut form.forget_key, "Remove the stored key");
-@@ -543,7 +543,7 @@ mod tests {
+@@ -541,7 +541,7 @@ mod tests {
              assistant,
          );
          h.run();
@@ -51,8 +44,21 @@ index 18e66cc..5d60991 100644
              let at = h.get_by_label(label).rect().center();
              pcbcraft_chrome::automation::mark_synthetic_input(&h.ctx, true);
              h.input_mut().events.extend([
+diff --git a/crates/app/src/board_compare.rs b/crates/app/src/board_compare.rs
+index c3daf2b8a..8507a3101 100644
+--- a/crates/app/src/board_compare.rs
++++ b/crates/app/src/board_compare.rs
+@@ -431,7 +431,7 @@ fn take<T>(slot: &mut Option<Receiver<Result<T, String>>>, lost: &str) -> Option
+ /// Let the person choose a project entry file or a packed archive.
+ #[cfg(not(test))]
+ fn pick(directory: Option<&Path>) -> Option<PathBuf> {
+-    let dialog = rfd::FileDialog::new().set_title("Choose an earlier copy of this project").add_filter("PCBCraft project", &["pc", "json", "zip"]);
++    let dialog = rfd::FileDialog::new().set_title("Choose an earlier copy of this project").add_filter("PCBZ project", &["pc", "json", "zip"]);
+     match directory.filter(|directory| directory.is_dir()) {
+         Some(directory) => dialog.set_directory(directory),
+         None => dialog,
 diff --git a/crates/app/src/board_setup/profile_io.rs b/crates/app/src/board_setup/profile_io.rs
-index 62ad19b..8b2436a 100644
+index 62ad19b9b..8b2436afc 100644
 --- a/crates/app/src/board_setup/profile_io.rs
 +++ b/crates/app/src/board_setup/profile_io.rs
 @@ -108,7 +108,7 @@ fn native(save: Option<(String, Vec<u8>)>) -> Result<Outcome, String> {
@@ -73,8 +79,56 @@ index 62ad19b..8b2436a 100644
              return Ok(Outcome::Cancelled);
          };
          read(&path).map(|profile| Outcome::Imported(Box::new(profile)))
+diff --git a/crates/app/src/canvas_scheme_files.rs b/crates/app/src/canvas_scheme_files.rs
+index 7c7585dd9..0fe084a98 100644
+--- a/crates/app/src/canvas_scheme_files.rs
++++ b/crates/app/src/canvas_scheme_files.rs
+@@ -130,7 +130,7 @@ fn write(path: &std::path::Path, text: &str) -> Result<(), String> {
+ /// The native pickers and file work, off the editor loop.
+ #[cfg(not(target_arch = "wasm32"))]
+ fn native(export: Option<(String, String)>) -> Done {
+-    const FILTER: &str = "PCBCraft color scheme";
++    const FILTER: &str = "PCBZ color scheme";
+     if let Some((name, text)) = export {
+         let Some(path) = rfd::FileDialog::new().set_title("Export color scheme").set_file_name(name).add_filter(FILTER, &["json"]).save_file() else {
+             return Ok(Outcome::Cancelled);
+diff --git a/crates/app/src/circuit_flow.rs b/crates/app/src/circuit_flow.rs
+index 74bb748ad..5ba29e7be 100644
+--- a/crates/app/src/circuit_flow.rs
++++ b/crates/app/src/circuit_flow.rs
+@@ -932,7 +932,7 @@ impl Flow {
+         if self.graph == Some(GraphPlacement::Detached) {
+             let viewport = egui::ViewportId::from_hash_of(("pcbcraft-waveforms", view));
+             let builder =
+-                egui::ViewportBuilder::default().with_title("PCBcraft Waveforms").with_inner_size([740.0, 520.0]).with_min_inner_size([360.0, 200.0]);
++                egui::ViewportBuilder::default().with_title("PCBZ Waveforms").with_inner_size([740.0, 520.0]).with_min_inner_size([360.0, 200.0]);
+             ui.ctx().show_viewport_immediate(viewport, builder, |ui, class| {
+                 if ui.input(|input| input.viewport().close_requested()) {
+                     self.graph = None;
+diff --git a/crates/app/src/circuit_flow/setup_file.rs b/crates/app/src/circuit_flow/setup_file.rs
+index 4ef9d8871..2c7099566 100644
+--- a/crates/app/src/circuit_flow/setup_file.rs
++++ b/crates/app/src/circuit_flow/setup_file.rs
+@@ -65,7 +65,7 @@ fn export(setup: Saved) -> Result<Outcome, String> {
+     let Some(path) = rfd::FileDialog::new()
+         .set_title("Save simulation setup")
+         .set_file_name("simulation.pcsim")
+-        .add_filter("PCBcraft simulation setup", &["pcsim"])
++        .add_filter("PCBZ simulation setup", &["pcsim"])
+         .save_file()
+     else {
+         return Ok(Outcome::Cancelled);
+@@ -89,7 +89,7 @@ fn export(setup: Saved) -> Result<Outcome, String> {
+ 
+ /// Read and validate a setup selected in the file picker. Cancellation leaves the current setup intact.
+ fn import() -> Result<Outcome, String> {
+-    let Some(path) = rfd::FileDialog::new().set_title("Open simulation setup").add_filter("PCBcraft simulation setup", &["pcsim"]).pick_file() else {
++    let Some(path) = rfd::FileDialog::new().set_title("Open simulation setup").add_filter("PCBZ simulation setup", &["pcsim"]).pick_file() else {
+         return Ok(Outcome::Cancelled);
+     };
+     if !std::fs::symlink_metadata(&path).map_err(|error| error.to_string())?.file_type().is_file() {
 diff --git a/crates/app/src/clipboard/tests.rs b/crates/app/src/clipboard/tests.rs
-index ece12e5..c6492bc 100644
+index ece12e575..c6492bc16 100644
 --- a/crates/app/src/clipboard/tests.rs
 +++ b/crates/app/src/clipboard/tests.rs
 @@ -113,7 +113,7 @@ fn invalid_clipboard_text_is_rejected_without_a_partial_edit() {
@@ -86,8 +140,87 @@ index ece12e5..c6492bc 100644
      assert!(!h.state().views.active.schematic.clipboard.active());
      assert!(Arc::ptr_eq(&before, &h.state().session.snapshot().unwrap()));
  }
+diff --git a/crates/app/src/desktop_update/appimage.rs b/crates/app/src/desktop_update/appimage.rs
+index 9b6ca5251..f3397fbbb 100644
+--- a/crates/app/src/desktop_update/appimage.rs
++++ b/crates/app/src/desktop_update/appimage.rs
+@@ -81,7 +81,7 @@ impl Target {
+             || Identity::from(&metadata) != self.original
+             || Identity::from(&current.metadata().map_err(|error| error.to_string())?) != self.original
+         {
+-            return Err("The AppImage changed while the update was downloading. Reopen PCBcraft before retrying.".to_owned());
++            return Err("The AppImage changed while the update was downloading. Reopen PCBZ before retrying.".to_owned());
+         }
+         let mode = metadata.permissions().mode() & 0o777;
+         staged.as_file().set_permissions(Permissions::from_mode(mode)).map_err(|error| error.to_string())?;
+diff --git a/crates/app/src/desktop_update/mod.rs b/crates/app/src/desktop_update/mod.rs
+index 749c76e4c..25265992a 100644
+--- a/crates/app/src/desktop_update/mod.rs
++++ b/crates/app/src/desktop_update/mod.rs
+@@ -123,7 +123,7 @@ impl Updater {
+                         ui.label(message);
+                     }
+                     Err(error) => {
+-                        ui.label(format!("Could not update PCBcraft. {error}"));
++                        ui.label(format!("Could not update PCBZ. {error}"));
+                     }
+                 }
+             }
+@@ -198,7 +198,7 @@ impl Updater {
+         if self.installed {
+             return None;
+         }
+-        ui.label(format!("PCBcraft {} is available.", release.version()));
++        ui.label(format!("PCBZ {} is available.", release.version()));
+         ui.hyperlink_to("Release notes", release.notes_url());
+         let can_install = cfg!(target_os = "linux") && std::env::var_os("PCBCRAFT_APPIMAGE_INODE").is_some();
+         let enabled = self.downloading.is_none() && self.checking.is_none();
+@@ -257,7 +257,7 @@ fn install_image(release: Release, name: &str, target: appimage::Target) -> Resu
+     let mut staged = target.stage()?;
+     release.download(name, &mut staged)?;
+     target.replace(staged)?;
+-    Ok(format!("PCBcraft {} will run the next time you open this AppImage.", release.version()))
++    Ok(format!("PCBZ {} will run the next time you open this AppImage.", release.version()))
+ }
+ 
+ /// Prompt for a destination on the worker thread. Cancellation leaves no files behind.
+@@ -280,7 +280,7 @@ fn save_to(release: Release, package: Package, name: &str, folder: PathBuf) -> R
+     if package == Package::Dmg {
+         let opened = std::process::Command::new("/usr/bin/open").arg(&path).status().is_ok_and(|status| status.success());
+         if opened {
+-            return Ok("Disk image opened. Quit PCBcraft before replacing the app in Applications.".to_owned());
++            return Ok("Disk image opened. Quit PCBZ before replacing the app in Applications.".to_owned());
+         }
+         return Ok(format!("Verified disk image saved to {}. Open it to install the update.", path.display()));
+     }
+diff --git a/crates/app/src/diagnostics.rs b/crates/app/src/diagnostics.rs
+index 892a2d70c..c269a913e 100644
+--- a/crates/app/src/diagnostics.rs
++++ b/crates/app/src/diagnostics.rs
+@@ -153,7 +153,7 @@ pub fn start(storage: Option<PathBuf>, stderr: Option<Level>, file: Option<Level
+         .is_err()
+     {
+         log.failed.store(true, Ordering::Relaxed);
+-        eprintln!("PCBcraft could not start diagnostic logging");
++        eprintln!("PCBZ could not start diagnostic logging");
+     }
+     Guard(Some(worker))
+ }
+diff --git a/crates/app/src/dialog_report.rs b/crates/app/src/dialog_report.rs
+index 29133e8ea..168fb588e 100644
+--- a/crates/app/src/dialog_report.rs
++++ b/crates/app/src/dialog_report.rs
+@@ -271,7 +271,7 @@ fn describe(dialog: &Dialog) -> Option<Description> {
+         Dialog::Agent { .. } => ("agent", None, fixed(dialog_target!("agent", "cancel"))),
+         #[cfg(not(target_arch = "wasm32"))]
+         Dialog::Updates => ("updates", Some(crate::desktop_update::TITLE), fixed(crate::desktop_update::CLOSE)),
+-        Dialog::About => ("about", Some("About PCBCraft"), fixed(dialog_target!("about", "close"))),
++        Dialog::About => ("about", Some("About PCBZ"), fixed(dialog_target!("about", "close"))),
+     })
+ }
+ 
 diff --git a/crates/app/src/editor_windows.rs b/crates/app/src/editor_windows.rs
-index f3b7d8a..5b343a4 100644
+index ea4bca187..4dbd761b8 100644
 --- a/crates/app/src/editor_windows.rs
 +++ b/crates/app/src/editor_windows.rs
 @@ -29,7 +29,7 @@ pub(super) struct EditorWindows {
@@ -97,26 +230,65 @@ index f3b7d8a..5b343a4 100644
 -pub const APP_TITLE: &str = "PCBCraft";
 +pub const APP_TITLE: &str = "PCBZ";
  
- /// Give a native editor viewport the application's integrated title bar.
- pub fn desktop_window_chrome(viewport: egui::ViewportBuilder) -> egui::ViewportBuilder {
+ /// The desktop application ID shared by every native PCBcraft window.
+ ///
 diff --git a/crates/app/src/home.rs b/crates/app/src/home.rs
-index 6fb9fdc..2a702f2 100644
+index 5a69768e4..aefba1183 100644
 --- a/crates/app/src/home.rs
 +++ b/crates/app/src/home.rs
-@@ -81,7 +81,7 @@ impl PcbApp {
+@@ -119,7 +119,7 @@ impl PcbApp {
          rows.push(("home:close_project", "Close Project", String::new(), self.can_close_document(), Some(Action::CloseProject)));
          let first_app = rows.len();
-         rows.push(("home:preferences", "Preferences", ui.ctx().format_shortcut(&COMMAND_COMMA), true, Some(Action::Preferences)));
+         rows.push(("home:preferences", "Preferences", self.keymap.display_or_empty(keymap::FILE_PREFERENCES), true, Some(Action::Preferences)));
 -        rows.push(("home:about", "About PCBCraft", String::new(), true, Some(Action::About)));
 +        rows.push(("home:about", "About PCBZ", String::new(), true, Some(Action::About)));
          #[cfg(not(target_arch = "wasm32"))]
          rows.push(("home:check_updates", "Check for Updates…", String::new(), true, Some(Action::CheckUpdates)));
          #[cfg(not(target_arch = "wasm32"))]
+diff --git a/crates/app/src/keymap.rs b/crates/app/src/keymap.rs
+index 32f8e1ea3..37d56ea85 100644
+--- a/crates/app/src/keymap.rs
++++ b/crates/app/src/keymap.rs
+@@ -447,7 +447,7 @@ impl fmt::Display for BindError {
+             Self::UnknownAction(id) => write!(f, "unknown shortcut action `{id}`"),
+             Self::ReadOnly(id) => write!(f, "shortcut `{id}` cannot be rebound"),
+             Self::InvalidKey(key) => write!(f, "unknown shortcut key `{key}`"),
+-            Self::Reserved(key) => write!(f, "{key} is reserved by PCBCraft"),
++            Self::Reserved(key) => write!(f, "{key} is reserved by PCBZ"),
+             Self::TooManyKeys { id, max } => write!(f, "`{id}` already has the maximum of {max} shortcuts"),
+             Self::Conflict { key, holders } => {
+                 let names: Vec<&str> = holders.iter().map(|id| find_spec(id).map_or(*id, |spec| spec.label)).collect();
+diff --git a/crates/app/src/kicad_import_ui.rs b/crates/app/src/kicad_import_ui.rs
+index 38d81715e..9cb6c5f0c 100644
+--- a/crates/app/src/kicad_import_ui.rs
++++ b/crates/app/src/kicad_import_ui.rs
+@@ -238,7 +238,7 @@ fn compact_failure(error: &str) -> Vec<String> {
+                 .filter_map(|entry| entry.strip_prefix("- KiCad footprint ")?.split_once(": pad ").map(|p| p.0))
+                 .collect::<Vec<_>>();
+             result.push(format!(
+-                "{} pads on board-only footprints have assigned nets. PCBcraft cannot import those connections. Affected footprints include {}.",
++                "{} pads on board-only footprints have assigned nets. PCBZ cannot import those connections. Affected footprints include {}.",
+                 pads.len(),
+                 examples.join(", ")
+             ));
+diff --git a/crates/app/src/launch_splash.rs b/crates/app/src/launch_splash.rs
+index ecce71ba7..6b13997c0 100644
+--- a/crates/app/src/launch_splash.rs
++++ b/crates/app/src/launch_splash.rs
+@@ -89,7 +89,7 @@ impl LaunchSplash {
+             .fixed_pos(screen.min)
+             .show(ctx, |ui| {
+                 let (_, response) = ui.allocate_exact_size(screen.size(), egui::Sense::click_and_drag());
+-                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, "Loading PCBCraft"));
++                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, "Loading PCBZ"));
+             })
+             .response
+             .layer_id;
 diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
-index 3f10826..ec661cb 100644
+index af9d30b5f..7ed1c1906 100644
 --- a/crates/app/src/lib.rs
 +++ b/crates/app/src/lib.rs
-@@ -213,7 +213,7 @@ fn status_path(path: &str) -> String {
+@@ -226,7 +226,7 @@ fn status_path(path: &str) -> String {
  /// Connect AI assistants is desktop only: the browser can't host a local connection.
  fn help_menu(ui: &mut Ui) -> Option<Help> {
      let mut pick = None;
@@ -125,7 +297,7 @@ index 3f10826..ec661cb 100644
          pick = Some(Help::About);
      }
      if MenuItem::new("Keyboard Shortcuts").icon(MenuIcon::Keyboard).show(ui) {
-@@ -270,7 +270,7 @@ fn utilities(ui: &mut Ui, width: f32, assistant: Option<(bool, bool)>, update: O
+@@ -290,7 +290,7 @@ fn utilities(
      }
      #[cfg(not(target_arch = "wasm32"))]
      if let Some(version) = update {
@@ -134,7 +306,7 @@ index 3f10826..ec661cb 100644
          let response = if width >= 740.0 {
              menu::labeled_action(ui, MenuIcon::Download, "Update available").on_hover_text(tip)
          } else {
-@@ -1305,7 +1305,7 @@ impl PcbApp {
+@@ -1613,7 +1613,7 @@ impl PcbApp {
          let key = self.workspace_key();
          let screen = if self.home { "Home" } else { WORKSPACES.entries.iter().find(|entry| entry.id == key).map_or(key, |entry| entry.title) };
          let project = if self.session.project().is_some() { "open" } else { "none" };
@@ -143,7 +315,7 @@ index 3f10826..ec661cb 100644
      }
  
      /// Save/download availability belongs to the whole open project, even if the active view's
-@@ -3125,8 +3125,8 @@ impl PcbApp {
+@@ -3914,8 +3914,8 @@ impl PcbApp {
              Dialog::About => {
                  let mut close = false;
                  let mut reporting = false;
@@ -155,7 +327,7 @@ index 3f10826..ec661cb 100644
                          ui.add(egui::Label::new(egui::RichText::new(format!("Commit {revision}")).monospace()).wrap().selectable(true));
                      }
 diff --git a/crates/app/src/library_editors/io.rs b/crates/app/src/library_editors/io.rs
-index f2c9ee2..0b157d4 100644
+index f2c9ee25f..0b157d441 100644
 --- a/crates/app/src/library_editors/io.rs
 +++ b/crates/app/src/library_editors/io.rs
 @@ -85,7 +85,7 @@ impl Files {
@@ -176,33 +348,55 @@ index f2c9ee2..0b157d4 100644
              Some(path) => read(&path).map(|item| Outcome::Opened(Box::new(item))),
              None => Ok(Outcome::Cancelled),
          },
+diff --git a/crates/app/src/live_control.rs b/crates/app/src/live_control.rs
+index cce409b7c..d1c557bcd 100644
+--- a/crates/app/src/live_control.rs
++++ b/crates/app/src/live_control.rs
+@@ -2122,7 +2122,7 @@ fn serve_peer(
+         send_live_reply(
+             trace,
+             &mut peer,
+-            json!({"error": "The PCBCraft editor is busy", "code": ErrorCode::Busy.as_str(), "details": {}}),
++            json!({"error": "The PCBZ editor is busy", "code": ErrorCode::Busy.as_str(), "details": {}}),
+             client_requested_timing,
+             timing_sink,
+             EditorTiming { authenticate_ns, editor_dispatch_ns, ..EditorTiming::default() },
+@@ -2964,7 +2964,7 @@ mod copper_tests {
+             } else {
+                 let reason = if mode == 5 {
+                     format!(
+-                        "The About PCBCraft dialog is open in window {}; close it (`dialog:about:close`) or finish it before running `{}`",
++                        "The About PCBZ dialog is open in window {}; close it (`dialog:about:close`) or finish it before running `{}`",
+                         app.views.main.0,
+                         pcbcraft_engine::ADD_TRACKS
+                     )
 diff --git a/crates/app/src/manufacturing.rs b/crates/app/src/manufacturing.rs
-index 966e4b1..b7d17b2 100644
+index 2b61381b7..fc76641e0 100644
 --- a/crates/app/src/manufacturing.rs
 +++ b/crates/app/src/manufacturing.rs
-@@ -198,7 +198,7 @@ impl PcbApp {
-         let docked = self.views.host == self.views.main;
-         let ready = !self.manufacturing_files.busy();
+@@ -298,7 +298,7 @@ impl PcbApp {
+         let checking = self.manufacturing_checks.busy();
          let latest = self.fabrication_exports.latest(&self.session).map(std::path::Path::to_owned);
+         let board = self.session.project().and_then(|project| project.board_target()).is_some();
 -        let mut open = vec![setup, tool(ToolIcon::Shared("folder"), "Open ZIP", "Open a PCBcraft fabrication ZIP", ready)];
 +        let mut open = vec![setup, tool(ToolIcon::Shared("folder"), "Open ZIP", "Open a PCBZ fabrication ZIP", ready)];
          if latest.is_some() {
              open.push(tool(ToolIcon::Outputs, "Last export", "Open the last saved fabrication ZIP", ready));
          }
 diff --git a/crates/app/src/manufacturing/pane.rs b/crates/app/src/manufacturing/pane.rs
-index af99c91..7330eb2 100644
+index 4d23c7523..d80ebbba3 100644
 --- a/crates/app/src/manufacturing/pane.rs
 +++ b/crates/app/src/manufacturing/pane.rs
-@@ -18,7 +18,7 @@ impl PcbApp {
-         let reading = self.manufacturing_files.reading(id, &state.binding);
+@@ -24,7 +24,7 @@ impl PcbApp {
+         let checking = self.manufacturing_checks.checking(id, &state.binding);
          let Some(opened) = state.opened.as_ref() else {
-             ui.painter().rect_filled(ui.max_rect(), 0, tokens.board_canvas);
+             ui.painter().rect_filled(ui.max_rect(), 0, scheme.background);
 -            let label = if reading { "Opening fabrication ZIP…" } else { state.failure.as_deref().unwrap_or("Open a PCBcraft fabrication ZIP") };
 +            let label = if reading { "Opening fabrication ZIP…" } else { state.failure.as_deref().unwrap_or("Open a PCBZ fabrication ZIP") };
              ui.centered_and_justified(|ui| {
-                 ui.add(egui::Label::new(RichText::new(label).color(tokens.board_ink)).wrap());
+                 ui.add(egui::Label::new(RichText::new(label).color(scheme.text)).wrap());
              });
-@@ -42,7 +42,7 @@ impl PcbApp {
+@@ -50,7 +50,7 @@ impl PcbApp {
                  egui::Frame::new().inner_margin(tokens.space_8).show(ui, |ui| {
                      egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                          ui.add(egui::Label::new(RichText::new(&opened.name).strong()).truncate()).on_hover_text(&opened.name);
@@ -212,19 +406,19 @@ index af99c91..7330eb2 100644
                              ui.label("Selected outputs");
                          }
 diff --git a/crates/app/src/native_sources.rs b/crates/app/src/native_sources.rs
-index 10a5859..b94a033 100644
+index de05dd483..cf0ff59e9 100644
 --- a/crates/app/src/native_sources.rs
 +++ b/crates/app/src/native_sources.rs
-@@ -176,7 +176,7 @@ impl Sources {
+@@ -217,7 +217,7 @@ impl Sources {
+         std::thread::Builder::new()
              .name("pcbcraft-library-picker".into())
              .spawn(move || {
-                 let result = rfd::FileDialog::new()
--                    .set_title("Native PCBcraft library folder")
-+                    .set_title("Native PCBZ library folder")
-                     .pick_folder()
-                     .map(|path| {
-                         if let Some(name) = path.file_name().map(|name| name.to_string_lossy().into_owned()) {
-@@ -217,7 +217,7 @@ impl Sources {
+-                let result = match folder.or_else(|| rfd::FileDialog::new().set_title("Native PCBcraft library folder").pick_folder()) {
++                let result = match folder.or_else(|| rfd::FileDialog::new().set_title("Native PCBZ library folder").pick_folder()) {
+                     Some(path) => read_picked(&path, offer_create, &picked_name, &empty_path),
+                     None => Ok(None),
+                 };
+@@ -251,7 +251,7 @@ impl Sources {
              .spawn(move || {
                  use std::io::Read;
                  let result = rfd::FileDialog::new()
@@ -233,11 +427,51 @@ index 10a5859..b94a033 100644
                      .pick_file()
                      .map(|path| {
                          let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+diff --git a/crates/app/src/native_sources/items.rs b/crates/app/src/native_sources/items.rs
+index 40d10fcd0..f2b7f83c5 100644
+--- a/crates/app/src/native_sources/items.rs
++++ b/crates/app/src/native_sources/items.rs
+@@ -217,7 +217,7 @@ impl PcbApp {
+                 };
+             if noun != "part" {
+                 ui.label(format!(
+-                        "No part in a loaded library uses this {noun}. PCBcraft can only check loaded libraries; parts in other libraries that use it will no longer find it."
++                        "No part in a loaded library uses this {noun}. PCBZ can only check loaded libraries; parts in other libraries that use it will no longer find it."
+                     ));
+             }
+             pcbcraft_chrome::controls::collapsing(ui, format!("delete_{noun}_details"), "Details", false, None, |ui| {
+@@ -488,7 +488,7 @@ pub(crate) mod tests {
+         let inspection = h.state().inspect_library_item_deletion();
+         assert_eq!(inspection["phase"], "review");
+         assert_eq!(inspection["kind"], "symbol");
+-        assert!(h.query_by_label_contains("PCBcraft can only check loaded libraries").is_some());
++        assert!(h.query_by_label_contains("PCBZ can only check loaded libraries").is_some());
+         let report = h.state().dialog_report().unwrap().to_json();
+         assert_eq!(report["title"], "Delete symbol");
+         assert_eq!(report["dismiss"], "delete_library_symbol:cancel");
+@@ -613,7 +613,7 @@ pub(crate) mod tests {
+         let inspection = h.state().inspect_library_item_deletion();
+         assert_eq!(inspection["phase"], "review");
+         assert_eq!(inspection["kind"], "footprint");
+-        assert!(h.query_by_label_contains("PCBcraft can only check loaded libraries").is_some());
++        assert!(h.query_by_label_contains("PCBZ can only check loaded libraries").is_some());
+         assert!(h.query_by_label_contains("reference images and 3D models").is_some());
+         let report = h.state().dialog_report().unwrap().to_json();
+         assert_eq!(report["title"], "Delete footprint");
 diff --git a/crates/app/src/preferences.rs b/crates/app/src/preferences.rs
-index de3c65d..52beaab 100644
+index d01ba6652..e0e0ed561 100644
 --- a/crates/app/src/preferences.rs
 +++ b/crates/app/src/preferences.rs
-@@ -611,7 +611,7 @@ const INTERVAL_CHOICES: [(u8, &str); 4] = [(0, "Off"), (1, "1 min"), (5, "5 min"
+@@ -1161,7 +1161,7 @@ fn restore_page_defaults(preferences: &mut Preferences, handle: &str) {
+ /// Draw the desktop update preference. Help can always start a manual check.
+ #[cfg(not(target_arch = "wasm32"))]
+ fn updates(ui: &mut Ui, data: &mut PageData<'_>) {
+-    settings::heading(ui, "Updates", "How PCBCraft looks for new versions.");
++    settings::heading(ui, "Updates", "How PCBZ looks for new versions.");
+     settings::section(ui, "Updates", |ui| {
+         settings::row(ui, "Check for updates automatically", |ui| {
+             settings::checkbox(ui, "Enabled", "Check for updates automatically", &mut data.preferences.check_updates_automatically);
+@@ -1176,7 +1176,7 @@ const INTERVAL_CHOICES: [(u8, &str); 4] = [(0, "Off"), (1, "1 min"), (5, "5 min"
  /// Recovery snapshots of unsaved work, and the opt-in timed save to the project folder.
  #[cfg(not(target_arch = "wasm32"))]
  fn saving(ui: &mut Ui, data: &mut PageData<'_>) {
@@ -246,31 +480,40 @@ index de3c65d..52beaab 100644
      let effective = (data.preferences.autosave_minutes, data.preferences.save_to_project_minutes);
      let mut draft = data.saving.unwrap_or(effective);
      settings::section(ui, "Recovery", |ui| {
-@@ -665,7 +665,7 @@ fn paper_color(ui: &mut Ui, name: &str, saved: &mut Option<[u8; 3]>, theme_color
+@@ -1249,7 +1249,7 @@ fn uniform_hint(paper: pcbcraft_chrome::paper::Appearance) -> &'static str {
  /// Theme, scale, panel style, grid display, schematic paper/canvas colours and units.
  /// The PCB style reflects effective visibility; choosing dots or lines restores a hidden grid.
  fn appearance(ui: &mut Ui, data: &mut PageData<'_>) {
--    settings::heading(ui, "Appearance", "How PCBCraft looks. Cancel restores your previous settings.");
-+    settings::heading(ui, "Appearance", "How PCBZ looks. Cancel restores your previous settings.");
+-    settings::heading(ui, "Appearance", "How PCBCraft looks.");
++    settings::heading(ui, "Appearance", "How PCBZ looks.");
      let preferences = &mut *data.preferences;
-     settings::section(ui, "Theme", |ui| {
-         settings::row(ui, "Theme", |ui| {
-@@ -859,7 +859,7 @@ fn ai_page(ui: &mut Ui, data: &mut PageData<'_>) {
- 
- /// The keys PCBCraft answers to, grouped as in the menus. Read-only for now.
+     let choices = theme_picker::choices(&preferences.custom_themes, ui.ctx().system_theme() != Some(egui::Theme::Light));
+     let count = format!("{} themes", choices.len());
+@@ -1276,7 +1276,7 @@ fn appearance(ui: &mut Ui, data: &mut PageData<'_>) {
+         }
+         settings::hint(
+             ui,
+-            "Themes change the interface and the schematic colors. Stackup materials keep PCBCraft's own colors, following the theme's light or dark base.",
++            "Themes change the interface and the schematic colors. Stackup materials keep PCBZ's own colors, following the theme's light or dark base.",
+         );
+     });
+     let preferences = &mut *data.preferences;
+@@ -1661,7 +1661,7 @@ pub(crate) fn supplementary_shortcut_rows(
+ /// The keys PCBCraft answers to, driven directly from [`crate::keymap::Keymap`]. Read-only in
+ /// Part 1; interactive rebinding lands in Part 2.
  fn shortcuts_page(ui: &mut Ui, data: &mut PageData<'_>) {
 -    settings::heading(ui, "Shortcuts", "The keys PCBCraft answers to. They can't be changed yet.");
 +    settings::heading(ui, "Shortcuts", "The keys PCBZ answers to. They can't be changed yet.");
-     let mut sections: Vec<&str> = Vec::new();
-     for (section, _, _) in data.shortcuts {
-         if !sections.contains(section) {
+     for &section in crate::keymap::SECTIONS {
+         let entries: Vec<_> = crate::keymap::entries_in_section(section).collect();
+         let extra = supplementary_shortcut_rows(ui.ctx(), data.preferences.navigation, data.keymap, section);
 diff --git a/crates/app/src/project_files/abandon.rs b/crates/app/src/project_files/abandon.rs
-index c4ae448..627ed2c 100644
+index 8d958b7d4..26abef891 100644
 --- a/crates/app/src/project_files/abandon.rs
 +++ b/crates/app/src/project_files/abandon.rs
-@@ -41,14 +41,14 @@ impl ProjectFiles {
+@@ -44,14 +44,14 @@ impl ProjectFiles {
              }
-             Some(job) if !matches!(job.operation, "open" | "import_kicad") => {
+             Some(job) if !ABANDONABLE.contains(&job.operation) => {
                  return Err(
 -                    "A save can't be abandoned while it may still be writing. Wait for it, or close PCBCraft without waiting in the editor.".into()
 +                    "A save can't be abandoned while it may still be writing. Wait for it, or close PCBZ without waiting in the editor.".into()
@@ -280,16 +523,16 @@ index c4ae448..627ed2c 100644
          }
          self.release_stalled();
          if self.stalled.len() >= MAX_STALLED {
--            return Err("Too many earlier opens or imports are still stalled. Wait for one to end, or restart PCBCraft.".into());
-+            return Err("Too many earlier opens or imports are still stalled. Wait for one to end, or restart PCBZ.".into());
+-            return Err("Too many earlier opens, imports or template reads are still stalled. Wait for one to end, or restart PCBCraft.".into());
++            return Err("Too many earlier opens, imports or template reads are still stalled. Wait for one to end, or restart PCBZ.".into());
          }
          let Job { receiver, operation, destination, .. } = self.job.take().ok_or("No file operation is running.")?;
          #[cfg(not(target_arch = "wasm32"))]
 diff --git a/crates/app/src/project_files/native.rs b/crates/app/src/project_files/native.rs
-index 412e72b..9418ca8 100644
+index 106c3e927..11d80fd15 100644
 --- a/crates/app/src/project_files/native.rs
 +++ b/crates/app/src/project_files/native.rs
-@@ -104,7 +104,7 @@ pub(super) fn open(directories: [Option<&Path>; 2], pick: impl FnOnce(Option<&Pa
+@@ -141,7 +141,7 @@ pub(super) fn open(directories: [Option<&Path>; 2], pick: impl FnOnce(Option<&Pa
  /// Open the native picker for a project entry point or a packed archive.
  #[cfg(not(test))]
  pub(super) fn pick_project_file(directory: Option<&Path>) -> Option<PathBuf> {
@@ -298,7 +541,16 @@ index 412e72b..9418ca8 100644
      let dialog = match directory {
          Some(path) => dialog.set_directory(path),
          None => dialog,
-@@ -242,7 +242,7 @@ pub(super) fn save(snapshot: Arc<Project>, previous: Option<(Arc<Project>, Targe
+@@ -152,7 +152,7 @@ pub(super) fn pick_project_file(directory: Option<&Path>) -> Option<PathBuf> {
+ /// Open the native picker for the project a new one starts from.
+ #[cfg(not(test))]
+ pub(super) fn pick_template_file(directory: Option<&Path>) -> Option<PathBuf> {
+-    let dialog = rfd::FileDialog::new().set_title("New from Template").add_filter("PCBCraft project", &["pc", "json", "zip"]);
++    let dialog = rfd::FileDialog::new().set_title("New from Template").add_filter("PCBZ project", &["pc", "json", "zip"]);
+     match directory {
+         Some(path) => dialog.set_directory(path),
+         None => dialog,
+@@ -224,7 +224,7 @@ pub(super) fn save(snapshot: Arc<Project>, previous: Option<(Arc<Project>, Targe
      let path = match format {
          SaveFormat::Folder => dialog.set_title("Create project folder").set_file_name(suggestion).save_file(),
          SaveFormat::Archive | SaveFormat::ArchiveFolder { .. } => {
@@ -308,7 +560,7 @@ index 412e72b..9418ca8 100644
      };
      let Some(path) = path else {
 diff --git a/crates/app/src/properties/fields.rs b/crates/app/src/properties/fields.rs
-index 06d9e73..ff70dae 100644
+index 06d9e7332..ff70daeaa 100644
 --- a/crates/app/src/properties/fields.rs
 +++ b/crates/app/src/properties/fields.rs
 @@ -254,7 +254,7 @@ impl Edit {
@@ -321,10 +573,24 @@ index 06d9e73..ff70dae 100644
  }
  
 diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
-index 06762f3..2be71ec 100644
+index b17bb022a..bf2bbaba4 100644
 --- a/crates/app/src/tests.rs
 +++ b/crates/app/src/tests.rs
-@@ -398,7 +398,7 @@ fn app_bar_brand_aligns_with_the_controls() {
+@@ -424,11 +424,11 @@ fn until_the_splash_leaves(harness: &mut Harness<'_, PcbApp>) -> f64 {
+ fn the_launch_splash_covers_home_until_skipped() {
+     let mut harness = splash_harness();
+     assert!(harness.state().launch_splash.is_some());
+-    harness.get_by_label("Loading PCBCraft").click();
++    harness.get_by_label("Loading PCBZ").click();
+     let left = until_the_splash_leaves(&mut harness);
+     assert!(left < f64::from(pcbcraft_chrome::loading_mark::COMPLETE_SECONDS), "the skip did not wait for the stack: {left} s");
+     harness.run();
+-    assert!(harness.query_by_label("Loading PCBCraft").is_none());
++    assert!(harness.query_by_label("Loading PCBZ").is_none());
+     assert!(harness.state().home);
+     new_project_tile(&harness);
+ }
+@@ -558,7 +558,7 @@ fn app_bar_brand_aligns_with_the_controls() {
      let harness = harness();
      let center = |label| harness.get_by_label(label).rect().center().y;
      let file = center("File");
@@ -333,7 +599,7 @@ index 06762f3..2be71ec 100644
      assert!((center("Save Project") - file).abs() <= 1.0);
      assert!((center("Preferences") - file).abs() <= 1.0);
  }
-@@ -699,7 +699,7 @@ fn narrow_bars_reach_help_rows_from_home() {
+@@ -859,7 +859,7 @@ fn narrow_bars_reach_help_rows_from_home() {
      harness.run();
      assert!(harness.query_by_label("Help").is_none());
      open_home(&mut harness);
@@ -342,7 +608,7 @@ index 06762f3..2be71ec 100644
      click(&mut harness, "Connect AI assistants…");
      assert!(matches!(harness.state().dialog, Dialog::LocalMcp { .. }));
  }
-@@ -791,9 +791,9 @@ fn narrow_app_bar_keeps_the_unsaved_marker() {
+@@ -953,9 +953,9 @@ fn narrow_app_bar_keeps_the_unsaved_marker() {
      assert!(marker.right() <= preferences.left(), "{marker:?} overlaps {preferences:?}");
      assert!(preferences.right() <= width, "{preferences:?} extends past the window");
      // About moves from the narrow bar to the Home rail, which keeps it inside the window.
@@ -354,7 +620,7 @@ index 06762f3..2be71ec 100644
      harness.key_press(Key::Escape);
      harness.run();
  
-@@ -902,7 +902,7 @@ fn preferences_change_the_palette_and_the_scale_and_the_about_box_opens() {
+@@ -1066,7 +1066,7 @@ fn preferences_change_the_palette_and_the_scale_and_the_about_box_opens() {
      click(&mut harness, "OK");
      assert!(matches!(harness.state().dialog, Dialog::None));
      assert_eq!(harness.state().preferences().scale_percent, 125);
@@ -363,8 +629,17 @@ index 06762f3..2be71ec 100644
      harness.get_by_label(&format!("PCBCraft {}", display_version()));
      if let Some(revision) = BUILD_SHA {
          harness.get_by_label(&format!("Commit {revision}"));
+@@ -1518,7 +1518,7 @@ fn another_dialog_cancels_the_preferences_draft() {
+     click(&mut h, "Preferences");
+     click_theme_card(&mut h, "Light");
+     click_uncovered(&mut h, "Help");
+-    click_uncovered(&mut h, "About PCBCraft");
++    click_uncovered(&mut h, "About PCBZ");
+     assert!(matches!(h.state().dialog, Dialog::About));
+     assert_eq!(h.state().preferences().theme, ThemeChoice::Dark);
+ }
 diff --git a/crates/app/src/tests/app_bar_utilities.rs b/crates/app/src/tests/app_bar_utilities.rs
-index e1bcbff..04461ad 100644
+index e1bcbffad..551656fc2 100644
 --- a/crates/app/src/tests/app_bar_utilities.rs
 +++ b/crates/app/src/tests/app_bar_utilities.rs
 @@ -72,7 +72,7 @@ fn library_workspace_utilities_open_the_assistant_preferences_and_help() {
@@ -376,11 +651,20 @@ index e1bcbff..04461ad 100644
          assert!(matches!(h.state().dialog, Dialog::About), "{workspace}");
          h.state_mut().dialog = Dialog::None;
          h.run();
+@@ -122,7 +122,7 @@ fn update_indicator_opens_the_available_release_from_home() {
+         assert!(indicator.right() <= width);
+         click(&mut h, "Update available");
+         assert!(matches!(h.state().dialog, Dialog::Updates));
+-        h.get_by_label("PCBcraft 9.0.0 is available.");
++        h.get_by_label("PCBZ 9.0.0 is available.");
+         click(&mut h, "Close");
+         assert!(h.state().home);
+         assert!(h.query_by_label("Update available").is_some());
 diff --git a/crates/app/src/tests/detached_editors.rs b/crates/app/src/tests/detached_editors.rs
-index 88b7c32..3fb9d04 100644
+index e61a0cbbe..a351279a9 100644
 --- a/crates/app/src/tests/detached_editors.rs
 +++ b/crates/app/src/tests/detached_editors.rs
-@@ -2377,9 +2377,9 @@ fn main_window_title_names_its_document_like_a_detached_window() {
+@@ -2567,9 +2567,9 @@ fn main_window_title_names_its_document_like_a_detached_window() {
      focus_host(&mut h, &peers, HostId::ROOT);
      let document = h.state().view_title(h.state().views.hosts[&HostId::ROOT].focused);
      assert!(document.starts_with(&h.state().session.project().unwrap().name), "{document}");
@@ -392,11 +676,37 @@ index 88b7c32..3fb9d04 100644
      assert!(h.state().home);
      let back = format!("Back to {}", h.state().session.project().unwrap().name);
      h.get_by_label(&back).click();
+diff --git a/crates/app/src/tests/issue_report.rs b/crates/app/src/tests/issue_report.rs
+index ba53867bc..d4ac19add 100644
+--- a/crates/app/src/tests/issue_report.rs
++++ b/crates/app/src/tests/issue_report.rs
+@@ -84,7 +84,7 @@ fn every_report_entry_point_opens_the_local_draft() {
+     assert!(!details(&h).contains("demo-secret-board") && !details(&h).contains("/home/"), "{}", details(&h));
+     click(&mut h, "Close");
+ 
+-    choose(&mut h, "Help", "About PCBCraft");
++    choose(&mut h, "Help", "About PCBZ");
+     assert_eq!(click_and_collect(&mut h, "Report an Issue…").0, Vec::<String>::new());
+     h.get_by_label("Continue on GitHub");
+ }
+diff --git a/crates/app/src/tests/no_connect.rs b/crates/app/src/tests/no_connect.rs
+index af57ce0f7..cd403ca8b 100644
+--- a/crates/app/src/tests/no_connect.rs
++++ b/crates/app/src/tests/no_connect.rs
+@@ -1131,7 +1131,7 @@ fn erc_dialog_and_live_mcp_read_the_same_report() {
+     h.state_mut().dialog = Dialog::About;
+     let error = call(&mut h, erc::REPORT, json!({})).unwrap_err();
+     assert_eq!(error.code(), "unavailable");
+-    assert!(error.message().starts_with("The About PCBCraft dialog is open in window 0;"), "{error}");
++    assert!(error.message().starts_with("The About PCBZ dialog is open in window 0;"), "{error}");
+ }
+ 
+ /// Releasing the source view's input (focus, layout or host changes do this) at an unchanged
 diff --git a/crates/app/src/unsaved.rs b/crates/app/src/unsaved.rs
-index ec1d61d..fc132d6 100644
+index 26a84b08b..b1fdc4b0b 100644
 --- a/crates/app/src/unsaved.rs
 +++ b/crates/app/src/unsaved.rs
-@@ -107,7 +107,7 @@ impl PcbApp {
+@@ -110,7 +110,7 @@ impl PcbApp {
          }
          if self.files.busy() {
              self.waiting = Some(Waiting::ToDecide(Then::Close));
@@ -406,10 +716,10 @@ index ec1d61d..fc132d6 100644
              ctx.send_viewport_cmd_to(crate::editor_windows::viewport(self.views.main), ViewportCommand::Focus);
              self.dialog = Dialog::SaveChanges(Then::Close);
 diff --git a/crates/app/src/window_commands.rs b/crates/app/src/window_commands.rs
-index 627c389..d1c0bf0 100644
+index 14577a37a..0680263cf 100644
 --- a/crates/app/src/window_commands.rs
 +++ b/crates/app/src/window_commands.rs
-@@ -621,7 +621,7 @@ mod live {
+@@ -756,7 +756,7 @@ mod live {
          WindowCommand {
              id: "app.open_fabrication_package",
              title: "Open Fabrication Package",
@@ -418,16 +728,25 @@ index 627c389..d1c0bf0 100644
              params: &[VIEW, Param { name: "path", summary: "Absolute path of the fabrication ZIP", required: true, kind: Kind::Path }],
          },
          WindowCommand {
-@@ -1595,7 +1595,7 @@ mod live {
+@@ -1771,7 +1771,7 @@ mod live {
+                 setting("theme", "The palette; system follows the desktop", Kind::Choice(THEMES)),
+                 setting(
+                     "theme_file",
+-                    "A built-in or imported theme by ID from preferences.themes, applied after theme and taking its base; null keeps the plain palette. Stackup material colours keep PCBCraft's own; the PCB canvas follows it through canvas_scheme follow",
++                    "A built-in or imported theme by ID from preferences.themes, applied after theme and taking its base; null keeps the plain palette. Stackup material colours keep PCBZ's own; the PCB canvas follows it through canvas_scheme follow",
+                     Kind::ThemeId,
+                 ),
+                 setting("theme_import", "Import a solidcraft-theme/1 file's text and use it, as Import theme file… does", Kind::ThemeText),
+@@ -1938,7 +1938,7 @@ mod live {
          WindowCommand {
              id: "file.abandon",
              title: "Stop waiting",
--            summary: "Stop waiting for a running open or KiCad import, such as one stalled on an unresponsive disk, so other commands can run. Its late result is discarded and the current project is unchanged; file.last reports it abandoned. Saves are refused, since they may still be writing; the person can close PCBCraft without waiting in the editor.",
-+            summary: "Stop waiting for a running open or KiCad import, such as one stalled on an unresponsive disk, so other commands can run. Its late result is discarded and the current project is unchanged; file.last reports it abandoned. Saves are refused, since they may still be writing; the person can close PCBZ without waiting in the editor.",
+-            summary: "Stop waiting for a running open or KiCad import, such as one stalled on a slow disk, so other commands can run. Its late result is discarded and the current project is unchanged; file.last reports it abandoned. Saves are refused, since they may still be writing; the person can close PCBCraft without waiting in the editor.",
++            summary: "Stop waiting for a running open or KiCad import, such as one stalled on a slow disk, so other commands can run. Its late result is discarded and the current project is unchanged; file.last reports it abandoned. Saves are refused, since they may still be writing; the person can close PCBZ without waiting in the editor.",
              params: &[Param {
                  name: "operation",
                  summary: "The file.operation.id inspect_editor reported for the open or import; a different running job is left alone",
-@@ -2922,7 +2922,7 @@ mod live {
+@@ -3614,7 +3614,7 @@ mod live {
                  let blocked =
                      pcbcraft_mcp::live::call_editor(&mut crate::live_control::LiveEditor { app: &mut app, ctx: &ctx }, &request).unwrap_err();
                  assert_eq!(blocked.code(), "unavailable");
@@ -436,11 +755,32 @@ index 627c389..d1c0bf0 100644
                  assert_eq!(blocked.details()["blocker"], "dialog", "{blocked:?}");
                  assert_eq!(blocked.details()["dialog"]["kind"], "about", "{blocked:?}");
                  let ui = json!({"method":"engine.execute","params":{"command":"ui.inspect","params":null}});
+diff --git a/crates/chrome/src/loading_mark.rs b/crates/chrome/src/loading_mark.rs
+index 2e8e99b94..e895c13fa 100644
+--- a/crates/chrome/src/loading_mark.rs
++++ b/crates/chrome/src/loading_mark.rs
+@@ -227,7 +227,7 @@ fn paint_board(painter: &Painter, to_screen: &impl Fn(Pos2) -> Pos2, down: f32,
+ fn paint_wordmark(painter: &Painter, to_screen: &impl Fn(Pos2) -> Pos2, scale: f32, down: f32, color: Color32) {
+     let font = crate::fonts::semibold(WORD_EM * scale);
+     let font = if painter.fonts(|fonts| fonts.families().contains(&font.family)) { font } else { egui::FontId::proportional(font.size) };
+-    let galley = painter.layout_no_wrap("PCBCraft".to_owned(), font, color);
++    let galley = painter.layout_no_wrap("PCBZ".to_owned(), font, color);
+     let baseline = galley.rows.first().and_then(|row| row.glyphs.first().map(|glyph| row.pos.y + glyph.pos.y)).unwrap_or(galley.size().y);
+     let anchor = to_screen(pos2(WORD_CENTRE, WORD_BASELINE + down));
+     painter.galley(pos2(anchor.x - 0.5 * galley.size().x, anchor.y - baseline), galley, color);
+@@ -337,6 +337,6 @@ mod tests {
+             .collect();
+         assert!(colors.iter().any(|c| c.g() > c.r() && c.g() > c.b()), "green boards");
+         assert!(colors.iter().any(|c| c.r() > c.g() && c.g() > c.b()), "gold board");
+-        assert!(shapes.iter().any(|shape| matches!(shape, Shape::Text(text) if text.galley.text() == "PCBCraft")), "wordmark");
++        assert!(shapes.iter().any(|shape| matches!(shape, Shape::Text(text) if text.galley.text() == "PCBZ")), "wordmark");
+     }
+ }
 diff --git a/crates/chrome/src/shell.rs b/crates/chrome/src/shell.rs
-index 4982b9f..d2744a1 100644
+index a7a44a23d..5b63258a9 100644
 --- a/crates/chrome/src/shell.rs
 +++ b/crates/chrome/src/shell.rs
-@@ -125,7 +125,7 @@ fn brand(ui: &mut Ui, t: Tokens, show_name: bool) -> egui::Rect {
+@@ -168,7 +168,7 @@ fn brand(ui: &mut Ui, t: Tokens, show_name: bool) -> egui::Rect {
      }
      ui.add_space(t.space_3);
      let font = fonts::interface_heading(ui, t.font_button);
@@ -449,11 +789,50 @@ index 4982b9f..d2744a1 100644
      ui.add_space(t.space_4);
      rect.union(name)
  }
+diff --git a/crates/chrome/src/theme_picker.rs b/crates/chrome/src/theme_picker.rs
+index 3de725b44..c20b86a92 100644
+--- a/crates/chrome/src/theme_picker.rs
++++ b/crates/chrome/src/theme_picker.rs
+@@ -314,7 +314,7 @@ pub fn show(ui: &mut Ui, choices: &[Choice], selected: &str) -> Option<Action> {
+             let Some(choice) = visible.get(index) else { return };
+             let high = high_contrast(&choice.palette);
+             let source = match choice.source {
+-                Source::Mode => "PCBCraft",
++                Source::Mode => "PCBZ",
+                 Source::BuiltIn => "Built in",
+                 Source::Imported => "Imported file",
+             };
+diff --git a/crates/engine/src/board/assembly/variants/tests.rs b/crates/engine/src/board/assembly/variants/tests.rs
+index 5fff57103..d33c83d82 100644
+--- a/crates/engine/src/board/assembly/variants/tests.rs
++++ b/crates/engine/src/board/assembly/variants/tests.rs
+@@ -320,7 +320,7 @@ fn inconsistent_variant_storage_is_refused() {
+     newer.insert(path.clone(), serde_json::to_vec(&value).unwrap());
+     assert_eq!(
+         decode_documents(&newer).unwrap_err(),
+-        format!("{path}: saved by a newer PCBCraft in format pcbcraft-variant/3; this version reads formats up to pcbcraft-variant/2.")
++        format!("{path}: saved by a newer PCBZ in format pcbcraft-variant/3; this version reads formats up to pcbcraft-variant/2.")
+     );
+ 
+     // Overrides need pcbcraft-variant/2, and /2 needs at least one override or substitution.
+diff --git a/crates/engine/src/board/class_thermal/tests.rs b/crates/engine/src/board/class_thermal/tests.rs
+index 696396617..d9754640a 100644
+--- a/crates/engine/src/board/class_thermal/tests.rs
++++ b/crates/engine/src/board/class_thermal/tests.rs
+@@ -149,7 +149,7 @@ fn thermal_settings_select_catalog_format_two_and_round_trip() {
+         v["format"] = json!("pcbcraft-project/79");
+         v["net_classes"]["definitions"][0]["thermal_of_the_future"] = json!({});
+     };
+-    refused(&thermal, unknown, "saved by a newer PCBCraft in format pcbcraft-project/79; this version reads formats up to pcbcraft-project/78");
++    refused(&thermal, unknown, "saved by a newer PCBZ in format pcbcraft-project/79; this version reads formats up to pcbcraft-project/78");
+ 
+     // Clearing returns to format 1; the definition differs from `plain` only in its revision.
+     apply(&mut s, net_classes::UPDATE, json!({"class":id,"name":"Power","rules":{},"thermal":{}})).unwrap();
 diff --git a/crates/engine/src/board/clipboard.rs b/crates/engine/src/board/clipboard.rs
-index 817331c..b7eb391 100644
+index f6d2349f4..fccf939dc 100644
 --- a/crates/engine/src/board/clipboard.rs
 +++ b/crates/engine/src/board/clipboard.rs
-@@ -467,7 +467,7 @@ impl BoardFragment {
+@@ -560,7 +560,7 @@ impl BoardFragment {
              return Err(invalid("clipboard exceeds the 8 MiB limit"));
          }
          let envelope: Envelope =
@@ -463,10 +842,10 @@ index 817331c..b7eb391 100644
              return Err(invalid("footprint locks are not supported by the board clipboard format"));
          }
 diff --git a/crates/engine/src/board/fabrication/review.rs b/crates/engine/src/board/fabrication/review.rs
-index b1904d6..361bf33 100644
+index eac52440c..84b117307 100644
 --- a/crates/engine/src/board/fabrication/review.rs
 +++ b/crates/engine/src/board/fabrication/review.rs
-@@ -193,7 +193,7 @@ impl Package {
+@@ -224,7 +224,7 @@ impl Package {
                  members.push((name, content));
              }
          }
@@ -476,23 +855,54 @@ index b1904d6..361bf33 100644
              return Err("Fabrication manifest and ZIP member lists differ.".into());
          }
 diff --git a/crates/engine/src/board/fabrication/review/gerber.rs b/crates/engine/src/board/fabrication/review/gerber.rs
-index c622ebb..dbbde9f 100644
+index 47aea2c32..1117457b5 100644
 --- a/crates/engine/src/board/fabrication/review/gerber.rs
 +++ b/crates/engine/src/board/fabrication/review/gerber.rs
-@@ -83,7 +83,7 @@ pub(super) fn read(text: &str, budget: &mut usize) -> Result<(Layer, CoordinateF
+@@ -115,7 +115,7 @@ pub(super) fn read(text: &str, budget: &mut usize) -> Result<(Layer, CoordinateF
      let frame = plot.frame.ok_or("Gerber coordinate frame is missing")?;
      let is_mask = matches!(role, LayerRole::TopMask | LayerRole::BottomMask);
      if lines.next().is_some() || plot.region.is_some() || plot.pour.is_some() || !plot.ready() || plot.polarity != Some(!is_mask) {
 -        return Err("Incomplete or unsupported PCBcraft Gerber plot".into());
 +        return Err("Incomplete or unsupported PCBZ Gerber plot".into());
      }
-     Ok((Layer { name: String::new(), role, marks: plot.marks, tools: Vec::new() }, frame))
+     Ok((Layer { name: String::new(), role, copper: plot.copper, marks: plot.marks, tools: Vec::new(), pads: plot.pads }, frame))
  }
+diff --git a/crates/engine/src/board/fill/tests.rs b/crates/engine/src/board/fill/tests.rs
+index ed6a39afa..86b1c595a 100644
+--- a/crates/engine/src/board/fill/tests.rs
++++ b/crates/engine/src/board/fill/tests.rs
+@@ -1616,7 +1616,7 @@ fn unconnected_island_area_limit_selects_its_board_format() {
+     let error = decode_documents(&with_header(&limited, "pcbcraft-board/73", "pcbcraft-board/83")).err().unwrap();
+     assert!(error.contains("reference_intent requires board format 83, 84, 85, 86, 87, 88, 89, 90, 91, 92 or 93"), "{error}");
+     let error = decode_documents(&with_header(&limited, "pcbcraft-board/73", "pcbcraft-board/94")).err().unwrap();
+-    assert!(error.contains("saved by a newer PCBCraft in format pcbcraft-board/94"), "{error}");
++    assert!(error.contains("saved by a newer PCBZ in format pcbcraft-board/94"), "{error}");
+     // Format 81 also requires a multi-layer zone, which this board lacks.
+     let error = decode_documents(&with_header(&limited, "pcbcraft-board/73", "pcbcraft-board/81")).err().unwrap();
+     assert!(error.contains("board format 81 requires a zone on several copper layers"), "{error}");
+@@ -1682,7 +1682,7 @@ fn unconnected_island_area_limit_with_a_multi_layer_zone_selects_format_81() {
+     let error = decode_documents(&with_header("pcbcraft-board/83")).err().unwrap();
+     assert!(error.contains("reference_intent requires board format 83, 84, 85, 86, 87, 88, 89, 90, 91, 92 or 93"), "{error}");
+     let error = decode_documents(&with_header("pcbcraft-board/94")).err().unwrap();
+-    assert!(error.contains("saved by a newer PCBCraft in format pcbcraft-board/94; this version reads formats up to pcbcraft-board/93"), "{error}");
++    assert!(error.contains("saved by a newer PCBZ in format pcbcraft-board/94; this version reads formats up to pcbcraft-board/93"), "{error}");
+ 
+     // Back to one layer: format 73 and its earlier bytes.
+     s.apply(super::super::zones::SET_ZONE, &json!({"zone":zone,"layers":[copper_layers(&s)[0]],"expected_revision":s.revision()})).unwrap();
+@@ -1770,7 +1770,7 @@ fn minimum_width_with_an_unconnected_island_area_limit_selects_format_82() {
+     let error = with_header(&both, "pcbcraft-board/83");
+     assert!(error.contains("reference_intent requires board format 83, 84, 85, 86, 87, 88, 89, 90, 91, 92 or 93"), "{error}");
+     let error = with_header(&both, "pcbcraft-board/94");
+-    assert!(error.contains("saved by a newer PCBCraft in format pcbcraft-board/94; this version reads formats up to pcbcraft-board/93"), "{error}");
++    assert!(error.contains("saved by a newer PCBZ in format pcbcraft-board/94; this version reads formats up to pcbcraft-board/93"), "{error}");
+ 
+     // A multi-layer zone keeps format 82; without the width it is format 81.
+     let zone = view(&s).zones()[0].id;
 diff --git a/crates/engine/src/board/lock_storage_tests.rs b/crates/engine/src/board/lock_storage_tests.rs
-index 2176b85..b98a680 100644
+index 0ba9dcbd5..551e9b8c8 100644
 --- a/crates/engine/src/board/lock_storage_tests.rs
 +++ b/crates/engine/src/board/lock_storage_tests.rs
-@@ -768,7 +768,7 @@ fn clipboard_refuses_active_footprint_locks_without_changing_unlocked_fragments(
+@@ -1020,7 +1020,7 @@ fn clipboard_refuses_active_footprint_locks_without_changing_unlocked_fragments(
          envelope["footprints"][1]["locked"] = malformed;
          let error = BoardFragment::from_text(&serde_json::to_string(&envelope).unwrap()).unwrap_err();
          assert!(matches!(&error, crate::CommandError::InvalidParams(_)), "{error}");
@@ -501,24 +911,132 @@ index 2176b85..b98a680 100644
      }
  }
  
+diff --git a/crates/engine/src/board/stitch/tests.rs b/crates/engine/src/board/stitch/tests.rs
+index 857627ee2..bc80e48c3 100644
+--- a/crates/engine/src/board/stitch/tests.rs
++++ b/crates/engine/src/board/stitch/tests.rs
+@@ -716,7 +716,7 @@ fn stitch_groups_coexist_with_curved_drawings() {
+ }
+ 
+ /// A grouped board's header is above format 85, the newest board format of releases without
+-/// stitch groups, so those releases report it as saved by a newer PCBCraft instead of refusing
++/// stitch groups, so those releases report it as saved by a newer PCBZ instead of refusing
+ /// the via member. Every earlier header refuses the member (including the reference-intent
+ /// headers 83 and 84; the curved-drawing header 85 is checked with a drawing arc in
+ /// `stitch_groups_coexist_with_curved_drawings`), format 86 refuses a board without a group,
+@@ -754,7 +754,7 @@ fn grouped_boards_use_a_header_above_format_85() {
+     ));
+     assert!(matches!(
+         relabel(&grouped, "pcbcraft-board/94"),
+-        Err(error) if error.contains("saved by a newer PCBCraft in format pcbcraft-board/94; this version reads formats up to pcbcraft-board/93")
++        Err(error) if error.contains("saved by a newer PCBZ in format pcbcraft-board/94; this version reads formats up to pcbcraft-board/93")
+     ));
+ }
+ 
 diff --git a/crates/engine/src/clipboard.rs b/crates/engine/src/clipboard.rs
-index f975b07..74268fc 100644
+index 81af28e24..b38c8615e 100644
 --- a/crates/engine/src/clipboard.rs
 +++ b/crates/engine/src/clipboard.rs
-@@ -260,7 +260,7 @@ impl Fragment {
+@@ -289,7 +289,7 @@ impl Fragment {
              return Err(invalid("clipboard exceeds the 8 MiB limit"));
          }
          let envelope: Envelope =
 -            serde_json::from_str(text).map_err(|_| invalid("Clipboard does not contain a supported PCBcraft design fragment."))?;
 +            serde_json::from_str(text).map_err(|_| invalid("Clipboard does not contain a supported PCBZ design fragment."))?;
-         let lock_capable =
-             matches!(envelope.format.as_str(), DESIGNATOR_LOCK_FORMAT | NPTH_FORMAT | SLOT_FORMAT | RATED_PART_FORMAT | RATED_SLOT_FORMAT);
-         if !(lock_capable || matches!(envelope.format.as_str(), FORMAT | HIERARCHY_FORMAT))
+         let lock_capable = matches!(
+             envelope.format.as_str(),
+             DESIGNATOR_LOCK_FORMAT | NPTH_FORMAT | SLOT_FORMAT | RATED_PART_FORMAT | RATED_SLOT_FORMAT | BINARY_STEP_FORMAT
+diff --git a/crates/engine/src/kicad_import.rs b/crates/engine/src/kicad_import.rs
+index 2a98a8670..3bd3a688d 100644
+--- a/crates/engine/src/kicad_import.rs
++++ b/crates/engine/src/kicad_import.rs
+@@ -885,13 +885,13 @@ fn refuse_unsupported(schematic: &Schematic, refusals: &mut Refusals) {
+             let more = if joining.len() > NAMED_GROUPS { ", …" } else { "" };
+             let groups = format!("{}{more}", joining[..joining.len().min(NAMED_GROUPS)].join(", "));
+             refusals.add(format!(
+-                "{} (`{name}`) joins pins {groups} inside the part (a KiCad 10 jumper pin group), which PCBCraft doesn't have yet",
++                "{} (`{name}`) joins pins {groups} inside the part (a KiCad 10 jumper pin group), which PCBZ doesn't have yet",
+                 symbol.reference
+             ));
+         }
+         if lib.duplicate_pin_numbers_are_jumpers {
+             refusals.add(format!(
+-                "{} (`{name}`) joins pins that share a number inside the part (KiCad 10 \"duplicate pin numbers are jumpers\"), which PCBCraft doesn't have yet",
++                "{} (`{name}`) joins pins that share a number inside the part (KiCad 10 \"duplicate pin numbers are jumpers\"), which PCBZ doesn't have yet",
+                 symbol.reference
+             ));
+         }
+diff --git a/crates/engine/src/kicad_import/symbol_library.rs b/crates/engine/src/kicad_import/symbol_library.rs
+index 1ba4a14c8..b449ae18a 100644
+--- a/crates/engine/src/kicad_import/symbol_library.rs
++++ b/crates/engine/src/kicad_import/symbol_library.rs
+@@ -82,11 +82,11 @@ pub fn convert_library_symbol(symbol: &LibrarySymbol) -> Result<ConvertedLibrary
+     if !joining.is_empty() {
+         let more = if joining.len() > NAMED_GROUPS { ", …" } else { "" };
+         let groups = format!("{}{more}", joining.iter().take(NAMED_GROUPS).cloned().collect::<Vec<_>>().join(", "));
+-        return Err(format!("it joins pins {groups} inside the part (a KiCad 10 jumper pin group), which PCBCraft doesn't have yet"));
++        return Err(format!("it joins pins {groups} inside the part (a KiCad 10 jumper pin group), which PCBZ doesn't have yet"));
+     }
+     if read.duplicate_pin_numbers_are_jumpers {
+         return Err(
+-            "it joins pins that share a number inside the part (KiCad 10 \"duplicate pin numbers are jumpers\"), which PCBCraft doesn't have yet"
++            "it joins pins that share a number inside the part (KiCad 10 \"duplicate pin numbers are jumpers\"), which PCBZ doesn't have yet"
+                 .into(),
+         );
+     }
+diff --git a/crates/engine/src/kicad_import/symbol_library/tests.rs b/crates/engine/src/kicad_import/symbol_library/tests.rs
+index 487acf5cc..9887c6ba0 100644
+--- a/crates/engine/src/kicad_import/symbol_library/tests.rs
++++ b/crates/engine/src/kicad_import/symbol_library/tests.rs
+@@ -84,7 +84,7 @@ fn symbols_that_cant_be_converted_faithfully_are_refused_one_by_one() {
+     let library = read_symbol_library(KICAD10).unwrap();
+     assert_eq!(
+         convert_library_symbol(find(&library, "HIDDEN_SUPPLY")).unwrap_err(),
+-        "hidden power pin 2 joins a net by its name, which PCBCraft doesn't do"
++        "hidden power pin 2 joins a net by its name, which PCBZ doesn't do"
+     );
+ 
+     let broken = read_symbol_library(BROKEN).unwrap();
+@@ -103,7 +103,7 @@ fn symbols_that_cant_be_converted_faithfully_are_refused_one_by_one() {
+     for name in ["LINK", "LINK_COPY"] {
+         assert_eq!(
+             convert_library_symbol(find(&jumpers, name)).unwrap_err(),
+-            "it joins pins 1+2 inside the part (a KiCad 10 jumper pin group), which PCBCraft doesn't have yet",
++            "it joins pins 1+2 inside the part (a KiCad 10 jumper pin group), which PCBZ doesn't have yet",
+             "{name}"
+         );
+     }
+diff --git a/crates/engine/src/kicad_import/symbols.rs b/crates/engine/src/kicad_import/symbols.rs
+index 4b51b303e..9d89b8110 100644
+--- a/crates/engine/src/kicad_import/symbols.rs
++++ b/crates/engine/src/kicad_import/symbols.rs
+@@ -327,7 +327,7 @@ fn terminal(pin: &Pin, symbol: &LibSymbol, power_terminal: Option<&str>, report:
+         return Err(format!("pin number `{}` isn't 1 to 8 letters, digits, +, - or _", shown(&pin.number)));
+     }
+     if pin.hidden && pin.electrical == Electrical::PowerIn && power_terminal != Some(pin.number.as_str()) && !symbol.power {
+-        return Err(format!("hidden power pin {} joins a net by its name, which PCBCraft doesn't do", pin.number));
++        return Err(format!("hidden power pin {} joins a net by its name, which PCBZ doesn't do", pin.number));
+     }
+     let electrical_type = match pin.electrical {
+         Electrical::Input => "input",
+diff --git a/crates/engine/src/nets/tests/pairs.rs b/crates/engine/src/nets/tests/pairs.rs
+index 7a140d95f..2881628eb 100644
+--- a/crates/engine/src/nets/tests/pairs.rs
++++ b/crates/engine/src/nets/tests/pairs.rs
+@@ -292,7 +292,7 @@ fn optional_pairs_keep_the_current_project_format_and_refuse_mismatched_instance
+             let mut newer = original.clone();
+             newer["format"] = json!("pcbcraft-instances/999");
+             let error = decode_documents(&replaced(&docs, &path, &newer)).unwrap_err();
+-            assert!(error.contains("saved by a newer PCBCraft in format pcbcraft-instances/999"), "{error}");
++            assert!(error.contains("saved by a newer PCBZ in format pcbcraft-instances/999"), "{error}");
+             let mut foreign = original.clone();
+             foreign["board"] = json!(Uuid::nil());
+             let error = decode_documents(&replaced(&docs, &path, &foreign)).unwrap_err();
 diff --git a/crates/engine/src/part_authoring.rs b/crates/engine/src/part_authoring.rs
-index b8c7a3b..bb631c8 100644
+index e5a76a675..71eacfae7 100644
 --- a/crates/engine/src/part_authoring.rs
 +++ b/crates/engine/src/part_authoring.rs
-@@ -160,7 +160,7 @@ fn new_identity() -> Result<uuid::Uuid, String> {
+@@ -168,7 +168,7 @@ fn new_identity() -> Result<uuid::Uuid, String> {
  }
  /// New authored records carry original provenance rather than an invented provider address.
  fn original_source() -> Source {
@@ -527,3 +1045,146 @@ index b8c7a3b..bb631c8 100644
  }
  
  /// A captured part document has its own history and never mutates a project or source.
+diff --git a/crates/engine/src/part_instances/tests/alternates.rs b/crates/engine/src/part_instances/tests/alternates.rs
+index fe5f28bf7..1825026c7 100644
+--- a/crates/engine/src/part_instances/tests/alternates.rs
++++ b/crates/engine/src/part_instances/tests/alternates.rs
+@@ -136,7 +136,7 @@ fn saved_alternates_need_their_project_format() {
+         v["format"] = json!("pcbcraft-project/79");
+         v["components"][0]["alternates"][0]["stock"] = json!(3);
+     };
+-    refused(&saved, later, "saved by a newer PCBCraft in format pcbcraft-project/79; this version reads formats up to pcbcraft-project/78");
++    refused(&saved, later, "saved by a newer PCBZ in format pcbcraft-project/79; this version reads formats up to pcbcraft-project/78");
+ }
+ 
+ /// Alternates on a project with a saved Simulation setup and no class thermal settings select
+diff --git a/crates/engine/src/persistence/documents.rs b/crates/engine/src/persistence/documents.rs
+index 83a340ff9..f61898aa9 100644
+--- a/crates/engine/src/persistence/documents.rs
++++ b/crates/engine/src/persistence/documents.rs
+@@ -1548,7 +1548,7 @@ pub fn decode_documents(documents: &Documents) -> Result<Arc<Project>, String> {
+     for reference in &project.sheets {
+         let mut sheet: SheetDocument = parse_versioned(documents, &reference.file)?;
+         if sheet.format == UNASSIGNED_SHEET_FORMAT {
+-            return Err(format!("{}: sheet format 13 is not a PCBCraft sheet format; drawings use sheet format 18, 19 or 20", reference.file));
++            return Err(format!("{}: sheet format 13 is not a PCBZ sheet format; drawings use sheet format 18, 19 or 20", reference.file));
+         }
+         let explicit_pins = sheet.format == SHEET_PIN_FORMAT;
+         let drawing_lock_format = sheet.format == DRAWING_LOCK_SHEET_FORMAT;
+@@ -3278,7 +3278,7 @@ pub(super) fn refuse_newer_format(path: &str, format: &str, newest: &str) -> Res
+     }
+     match (split(format), split(newest)) {
+         (Some((family, found)), Some((known, readable))) if family == known && found > readable => {
+-            Err(format!("{path}: saved by a newer PCBCraft in format {format}; this version reads formats up to {newest}."))
++            Err(format!("{path}: saved by a newer PCBZ in format {format}; this version reads formats up to {newest}."))
+         }
+         _ => Ok(()),
+     }
+diff --git a/crates/engine/src/persistence/split_tests.rs b/crates/engine/src/persistence/split_tests.rs
+index 41c8f2453..2002c5f89 100644
+--- a/crates/engine/src/persistence/split_tests.rs
++++ b/crates/engine/src/persistence/split_tests.rs
+@@ -352,7 +352,7 @@ fn zips_that_hold_no_project_say_so() {
+     let mut newer = documents(&session());
+     newer.insert("manifest.json".to_owned(), serde_json::to_vec(&json!({"format": "pcbcraft-container/9", "parts": [], "assets": []})).unwrap());
+     let error = decode_packed(&zip_files(&newer, "", false)).err().unwrap();
+-    assert!(error.contains("saved by a newer PCBCraft"), "{error}");
++    assert!(error.contains("saved by a newer PCBZ"), "{error}");
+ }
+ 
+ /// An unrelated ZIP and a PCBCraft project that lost its `project.json` get different refusals,
+@@ -638,13 +638,13 @@ fn drawing_sheet_formats_are_newer_than_releases_without_drawings() {
+     use super::documents::{DRAWING_BUS_SHEET_FORMAT, DRAWING_LOCK_SHEET_FORMAT, DRAWING_SHEET_FORMAT, refuse_newer_format};
+     for format in [DRAWING_SHEET_FORMAT, DRAWING_BUS_SHEET_FORMAT, DRAWING_LOCK_SHEET_FORMAT] {
+         let refused = refuse_newer_format("sheets/s.json", format, "pcbcraft-sheet/17").unwrap_err();
+-        assert!(refused.contains("saved by a newer PCBCraft"), "{format}: {refused}");
++        assert!(refused.contains("saved by a newer PCBZ"), "{format}: {refused}");
+     }
+ }
+ 
+ /// The refusal for a document written by a newer release, naming the found and newest formats.
+ fn newer(path: &str, found: &str, newest: &str) -> String {
+-    format!("{path}: saved by a newer PCBCraft in format {found}; this version reads formats up to {newest}.")
++    format!("{path}: saved by a newer PCBZ in format {found}; this version reads formats up to {newest}.")
+ }
+ 
+ /// Each versioned document saved by a newer release is refused as newer before any field or
+@@ -709,7 +709,7 @@ fn newer_document_formats_are_refused_as_newer() {
+     let mut unassigned = saved.clone();
+     edit(&mut unassigned, &sheet, |value| value["format"] = json!("pcbcraft-sheet/13"));
+     let refused = decode_documents(&unassigned).unwrap_err();
+-    assert!(refused.contains("sheet format 13 is not a PCBCraft sheet format") && !refused.contains("newer"), "{refused}");
++    assert!(refused.contains("sheet format 13 is not a PCBZ sheet format") && !refused.contains("newer"), "{refused}");
+ 
+     // A packed project from a newer release names its container format the same way, whether
+     // its files sit at the archive root or under one top-level folder, and when the newer
+diff --git a/crates/engine/src/schematic/designator_tests.rs b/crates/engine/src/schematic/designator_tests.rs
+index 84e9c1ce8..13f47b576 100644
+--- a/crates/engine/src/schematic/designator_tests.rs
++++ b/crates/engine/src/schematic/designator_tests.rs
+@@ -318,7 +318,7 @@ fn designator_lock_codec_rejects_noncanonical_and_older_records() {
+     let mut newer = locked.clone();
+     entry_edit(&mut newer, |entry| entry["format"] = json!("pcbcraft-project/999"));
+     let error = persistence::decode_documents(&newer).unwrap_err();
+-    assert!(error.contains("saved by a newer PCBCraft in format pcbcraft-project/999"), "{error}");
++    assert!(error.contains("saved by a newer PCBZ in format pcbcraft-project/999"), "{error}");
+     let mut missing = unlocked.clone();
+     entry_edit(&mut missing, |entry| entry["format"] = json!("pcbcraft-project/51"));
+     assert!(persistence::decode_documents(&missing).unwrap_err().contains("at least one true"));
+diff --git a/crates/engine/src/sheet_graphics/tests.rs b/crates/engine/src/sheet_graphics/tests.rs
+index 608c9492f..6f461c52c 100644
+--- a/crates/engine/src/sheet_graphics/tests.rs
++++ b/crates/engine/src/sheet_graphics/tests.rs
+@@ -405,7 +405,7 @@ fn drawings_beside_buses_save_as_sheet_format_19() {
+     let refused = edit(&|v| v["format"] = json!("pcbcraft-sheet/20")).unwrap_err();
+     assert!(refused.contains("wire locks require"), "sheet/20 requires a locked wire: {refused}");
+     let refused = edit(&|v| v["format"] = json!("pcbcraft-sheet/21")).unwrap_err();
+-    assert!(refused.contains("saved by a newer PCBCraft"), "{refused}");
++    assert!(refused.contains("saved by a newer PCBZ"), "{refused}");
+ 
+     let bus = s.project().unwrap().for_sheet(sheet).unwrap().buses()[0].object_id();
+     apply(&mut s, crate::buses::DELETE, json!({"sheet":sheet.id(),"id":bus}));
+@@ -563,7 +563,7 @@ fn drawings_locks_buses_and_notes_reopen_byte_exact_as_sheet_format_20() {
+         v.as_object_mut().unwrap().remove("graphics");
+     };
+     assert!(edit(&without_drawings).unwrap_err().contains("as do formats 19 and 20"), "sheet/20 requires a drawing");
+-    assert!(edit(&|v| v["format"] = json!("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBCraft"));
++    assert!(edit(&|v| v["format"] = json!("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBZ"));
+ 
+     set_locked(&mut s, &wire, false);
+     assert_eq!(saved(&s), unlocked, "unlocking writes sheet/19 and its earlier bytes");
+diff --git a/crates/engine/src/sheet_text/tests.rs b/crates/engine/src/sheet_text/tests.rs
+index 0da14060a..0d825499e 100644
+--- a/crates/engine/src/sheet_text/tests.rs
++++ b/crates/engine/src/sheet_text/tests.rs
+@@ -401,7 +401,7 @@ fn reader_refuses_misplaced_or_invalid_text_records() {
+         .is_err(),
+         "duplicate IDs are refused"
+     );
+-    assert!(edit(&|v| v["format"] = json!("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBCraft"));
++    assert!(edit(&|v| v["format"] = json!("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBZ"));
+ }
+ 
+ /// A sheet holds at most 256 notes; the next placement is refused without changing anything.
+diff --git a/crates/engine/src/wire/lock/tests.rs b/crates/engine/src/wire/lock/tests.rs
+index 383e1e581..7364a4f0e 100644
+--- a/crates/engine/src/wire/lock/tests.rs
++++ b/crates/engine/src/wire/lock/tests.rs
+@@ -211,7 +211,7 @@ fn locks_and_multi_line_notes_save_as_sheet_format_16() {
+     };
+     assert!(edit(&unlocked).unwrap_err().contains("wire locks"), "sheet/16 requires a locked wire");
+     assert!(edit(&|v| v["texts"][0]["text"] = json!("First")).unwrap_err().contains("multi-line text notes"), "sheet/16 requires a line break");
+-    assert!(edit(&|v| v["format"] = json!("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBCraft"));
++    assert!(edit(&|v| v["format"] = json!("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBZ"));
+ 
+     s.apply(
+         crate::sheet_text::SET,
+@@ -277,7 +277,7 @@ fn locks_beside_buses_save_as_sheet_format_17() {
+         v.as_object_mut().unwrap().remove("buses");
+     };
+     assert!(edit(&both, &without_bus).unwrap_err().contains("requires a bus or bus entry"), "sheet/17 requires a bus record");
+-    assert!(edit(&both, &relabel("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBCraft"));
++    assert!(edit(&both, &relabel("pcbcraft-sheet/21")).unwrap_err().contains("saved by a newer PCBZ"));
+ 
+     set_locked(&mut s, &[&wire], false).unwrap();
+     assert_eq!(persistence::encode_documents(s.snapshot().unwrap()).unwrap(), bus_only, "unlocking writes sheet/15 and its earlier bytes");

@@ -49,7 +49,6 @@ Upstream patches added for it (each only adds or guards; `0001` and `0002` are u
 | `0006-live-snapshot-packed.patch` | the live control server answers `project.snapshot_packed` as the headless engine does; `PcbApp::start_control` |
 | `0007-trash-guard.patch` | no system trash (no `gio`/`osascript`/`powershell`) from the embedded app |
 | `0008-product-name.patch` | the name a user sees is PCBZ (strings only, the engine messages the editor shows included) |
-| `0009-cjk-fonts.patch` | a system CJK font behind Plex, so Chinese draws |
 | `0010-embedded-entry-points.patch` | embedded: New/Open/Open recent, Help > Connect AI assistants and the Assistant (AI features) do nothing but say why; no "Local MCP enabled" |
 | `0013-control-stop.patch` | `ui.operations {cancel: "agent"}` on upstream's control channel, answered by the socket worker off the editor's UI thread: stops the in-flight deferred job (`pcb.check_design`), answers `cancelled`, and the waiting `engine.execute` answers `stopped: ... nothing was applied`. A job that lands first answers its real result; a read-only session or an idle editor refuses cleanly. Test-only `PCBZ_RENDER_TEST_CHECK_MS` holds a check so the proof can stop it (PROTOCOL.md) |
 
