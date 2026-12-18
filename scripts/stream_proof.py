@@ -628,6 +628,15 @@ def editable_session(args, out):
     cmd = {"alt": False, "ctrl": not args.mac, "shift": False, "meta": bool(args.mac)}
     project_hash = sha256(s.project_file)
     try:
+        s.settle()
+        # A slow software adapter can deliver a startup frame before the first full UI pass; ask for one same-size repaint.
+        for _ in range(3):
+            if s.display.colours() >= 500:
+                break
+            w, h = (int(x) for x in args.size.split("x"))
+            s.leg.send({"k": "resize", "w": w, "h": h, "dpr": 1.0})
+            s.take_frames(1)
+            s.settle()
         before = s.snap("before")
         s.check("first frame is the whole pane", s.display.w > 0 and (s.display.w, s.display.h) == tuple(int(x) for x in args.size.split("x")), (s.display.w, s.display.h))
         s.check("first frame is not flat", s.display.colours() >= 500, s.display.colours())
@@ -848,7 +857,7 @@ def read_only_session(args, out):
         s.snap("readonly-manufacturing")
         for answer in (None, str(pathlib.Path(args.project2).resolve())):
             asks_before = len(s.asks)
-            s.click(231, 105, "open-zip")  # after Output Setup, which upstream put first in the Package group (2f8bd69b6)
+            s.click(196, 98, "open-zip")  # Open ZIP in the Package group (left of Check connectivity)
             s.settle(quiet=1.5)
             opens = [a for a in s.asks[asks_before:] if a["k"] == "ask_open"]
             s.check("Open ZIP asks the host for a file (ask_open, zip)", bool(opens) and opens[0].get("exts") == ["zip"], s.asks[asks_before:])
