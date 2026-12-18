@@ -9499,7 +9499,7 @@ index 048e97550..c643811dc 100644
          let handle = format!("browser:{}:{}", self.view.0, node.key());
          let response = workspace::browser_row(ui, ui.make_persistent_id(("project_browser", node)), &row, Some(handle.clone()));
 diff --git a/crates/app/src/project_files.rs b/crates/app/src/project_files.rs
-index 4392edf11..2755d40c9 100644
+index 4392edf11..fd55c853a 100644
 --- a/crates/app/src/project_files.rs
 +++ b/crates/app/src/project_files.rs
 @@ -60,9 +60,9 @@ fn read_template(path: &std::path::Path) -> Result<Arc<Project>, String> {
@@ -9668,7 +9668,16 @@ index 4392edf11..2755d40c9 100644
          crate::diagnostics::save(self.completed + 1, session.revision(), "save_as", "pending");
          self.job = Some(Job { receiver, revision: session.revision(), operation: "save", destination });
          Ok(())
-@@ -869,8 +869,8 @@ impl ProjectFiles {
+@@ -864,13 +864,16 @@ impl ProjectFiles {
+         }
+         #[cfg(not(target_arch = "wasm32"))]
+         {
+-            self.saved.as_ref().map_or_else(|| "Project opened".to_owned(), |saved| saved.target.open_notice())
++            self.saved.as_ref().map_or_else(
++                || pcbcraft_chrome::i18n::tr_label("Project opened").to_owned(),
++                |saved| pcbcraft_chrome::i18n::tr_label(&saved.target.open_notice()).to_owned(),
++            )
+         }
          #[cfg(target_arch = "wasm32")]
          {
              match &self.saved {
@@ -9679,7 +9688,7 @@ index 4392edf11..2755d40c9 100644
              }
          }
      }
-@@ -1010,7 +1010,7 @@ impl ProjectFiles {
+@@ -1010,7 +1013,7 @@ impl ProjectFiles {
                              "Project archived. Original folder moved to Trash.".to_owned()
                          }
                          Err(error) => {
