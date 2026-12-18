@@ -34,7 +34,7 @@ impl OffscreenPainter {
     /// since the last paint) around it. `clear`: the background in gamma space.
     pub fn paint(
         &mut self,
-        rs: &egui_wgpu::RenderState,
+        gpu: &crate::adapters::gpu::Gpu,
         size: [u32; 2],
         pixels_per_point: f32,
         clear: [f32; 4],
@@ -44,7 +44,8 @@ impl OffscreenPainter {
         // `vendor/egui/crates/egui-wgpu/src/lib.rs:144-221`: the device-lost flag, the probe before uploads
         // (a queue write is the first call to meet a lost device and panics inside wgpu), and
         // `survive` for a loss that lands mid-frame (winit.rs:863-880).
-        let lost = &rs.device_lost;
+        let rs = &gpu.rs;
+        let lost = &gpu.lost;
         let compositor = rs.renderer.read().frame_compositor.clone();
         if lost.is_lost() || lost.probe(&rs.device, &rs.queue) {
             if let Some(effect) = &compositor {

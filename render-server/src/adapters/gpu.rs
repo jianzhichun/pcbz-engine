@@ -3,9 +3,65 @@
 //! gamma space, as a window would show them. Ported from SolidZ's render server `adapters/gpu.rs`
 //! (its depth/stencil, MSAA and viewport-policy parts belong to a 3D viewport; this UI has none).
 
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use egui_wgpu::wgpu;
+
+/// Whether the graphics device was lost (driver reset, Windows TDR, ...).
+///
+/// A lost device cannot be used again. wgpu only learns of the loss when a call into the driver
+/// fails, and its lost callback marks this. A queue write that is the first call to meet the loss
+/// panics inside wgpu, so the painter survives that panic and probes the device.
+#[derive(Clone, Debug, Default)]
+pub struct DeviceLost {
+    lost: Arc<AtomicBool>,
+    reason: Arc<Mutex<Option<String>>>,
+}
+
+impl DeviceLost {
+    pub fn watch(device: &wgpu::Device) -> Self {
+        let lost = Self::default();
+        let seen = lost.clone();
+        device.set_device_lost_callback(move |reason, message| {
+            seen.mark(&format!("{reason:?}: {message}"));
+        });
+        lost
+    }
+
+    pub fn mark(&self, reason: &str) {
+        if let Ok(mut kept) = self.reason.lock() {
+            kept.get_or_insert_with(|| reason.to_owned());
+        }
+        self.lost.store(true, Ordering::Release);
+    }
+
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Acquire)
+    }
+
+    pub fn reason(&self) -> Option<String> {
+        self.reason.lock().ok().and_then(|r| r.clone())
+    }
+
+    pub fn probe(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> bool {
+        if self.is_lost() {
+            return true;
+        }
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("device lost probe") });
+        encoder.insert_debug_marker("device lost probe");
+        queue.submit([encoder.finish()]);
+        self.is_lost()
+    }
+
+    pub fn survive<R>(&self, device: &wgpu::Device, queue: &wgpu::Queue, draw: impl FnOnce() -> R) -> Option<R> {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(draw)) {
+            Ok(drawn) => Some(drawn),
+            Err(_) if self.probe(device, queue) => None,
+            Err(panic) => std::panic::resume_unwind(panic),
+        }
+    }
+}
 
 /// Which adapters may be used (`--adapter`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +104,7 @@ impl Policy {
 /// The device and what was chosen, for the log and `frames.json`.
 pub struct Gpu {
     pub rs: egui_wgpu::RenderState,
+    pub lost: DeviceLost,
     pub backend: &'static str,
     pub adapter: String,
     pub device_type: String,
@@ -74,8 +131,8 @@ pub fn open(policy: Policy) -> Result<Gpu, String> {
     // An instance with no display handle (headless).
     let mut setup = egui_wgpu::WgpuSetupCreateNew::without_display_handle();
     setup.instance_descriptor.backends = backends();
-    // `Ok(None)` would fall back to wgpu's own request, which ignores the policy, so a refusal is an error.
-    setup.native_adapter_selector = Some(Arc::new(move |adapters, _surface| choose(adapters, policy).map(Some)));
+    // A refusal is an error: the selector's Result is not an Option fallback.
+    setup.native_adapter_selector = Some(Arc::new(move |adapters, _surface| choose(adapters, policy)));
     // Small memory blocks: one frame's targets are a few blocks, not a whole idle one.
     let base = setup.device_descriptor.clone();
     setup.device_descriptor = Arc::new(move |adapter| {
@@ -94,12 +151,14 @@ pub fn open(policy: Policy) -> Result<Gpu, String> {
     }
     let info = rs.adapter.get_info();
     log::info!("graphics: {:?} {} ({:?})", info.backend, info.name, info.device_type);
+    let lost = DeviceLost::watch(&rs.device);
     Ok(Gpu {
         backend: backend_name(info.backend),
         adapter: info.name.clone(),
         device_type: format!("{:?}", info.device_type),
         software: info.device_type == wgpu::DeviceType::Cpu,
         rs,
+        lost,
     })
 }
 

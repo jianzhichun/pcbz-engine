@@ -438,7 +438,7 @@ impl Stream {
     /// The frame for the texture last painted, if it changed and a credit is left.
     fn send_held(&mut self) {
         let (Some(p), Some(texture)) = (self.painted, self.ui.texture()) else { return };
-        match self.frames.send_painted(&self.gpu.rs, texture, &p.size, p.input_seq, p.pass_ms, p.paint_ms) {
+        match self.frames.send_painted(&self.gpu, texture, &p.size, p.input_seq, p.pass_ms, p.paint_ms) {
             Ok(Some(out)) => self.outbox.send_with(&out.msg, &out.payload),
             Ok(None) => {}
             Err(e) => log::warn!("frame: {e}"),

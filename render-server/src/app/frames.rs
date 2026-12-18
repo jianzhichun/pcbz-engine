@@ -66,7 +66,7 @@ impl FrameStream {
     /// when nothing changed or no credit is left (then it is held).
     pub fn send_painted(
         &mut self,
-        rs: &egui_wgpu::RenderState,
+        gpu: &crate::adapters::gpu::Gpu,
         texture: &wgpu::Texture,
         size: &FrameSize,
         input_seq: u64,
@@ -84,7 +84,7 @@ impl FrameStream {
         let full = self.need_full || self.sent_size != Some(px) || self.sent.len() != grid.w as usize * grid.h as usize * 4;
         let sent = &mut self.sent;
         let t = Instant::now();
-        let (rects, readback, diff) = self.readback.with_mapped(rs, texture, px, |pixels| {
+        let (rects, readback, diff) = self.readback.with_mapped(gpu, texture, px, |pixels| {
             let readback = ms(t);
             let t = Instant::now();
             let rects = if full {

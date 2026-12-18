@@ -24,11 +24,12 @@ impl Readback {
     /// on the mapped rows (RGBA, rows `stride` bytes apart).
     pub fn with_mapped<R>(
         &mut self,
-        rs: &egui_wgpu::RenderState,
+        gpu: &crate::adapters::gpu::Gpu,
         texture: &wgpu::Texture,
         size: [u32; 2],
         f: impl FnOnce(Pixels<'_>) -> R,
     ) -> Result<R, String> {
+        let rs = &gpu.rs;
         let [w, h] = size;
         let padded = (w * 4).div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
         if self.buffer.as_ref().is_none_or(|(_, s, _)| *s != size) {
@@ -54,7 +55,7 @@ impl Readback {
         );
         let submission = rs.queue.submit([encoder.finish()]);
         // Waiting on a device the submission found lost would panic inside wgpu.
-        if rs.device_lost.is_lost() {
+        if gpu.lost.is_lost() {
             return Err("the graphics device was lost".into());
         }
         let slice = buffer.slice(..);
@@ -83,7 +84,7 @@ impl Readback {
     }
 
     /// The texture as tight RGBA rows in `out`.
-    pub fn read(&mut self, rs: &egui_wgpu::RenderState, texture: &wgpu::Texture, size: [u32; 2], out: &mut Vec<u8>) -> Result<(), String> {
-        self.with_mapped(rs, texture, size, |pixels| pixels.copy_tight(out))
+    pub fn read(&mut self, gpu: &crate::adapters::gpu::Gpu, texture: &wgpu::Texture, size: [u32; 2], out: &mut Vec<u8>) -> Result<(), String> {
+        self.with_mapped(gpu, texture, size, |pixels| pixels.copy_tight(out))
     }
 }

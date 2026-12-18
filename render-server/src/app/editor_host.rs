@@ -195,7 +195,7 @@ impl EditorHost {
         // The theme's panel colour, opaque.
         let mut clear = self.ctx.global_style().visuals.panel_fill.to_normalized_gamma_f32();
         clear[3] = 1.0;
-        let painted = self.painter.paint(&gpu.rs, self.size.px(), pixels_per_point, clear, &prims, &mut self.deltas);
+        let painted = self.painter.paint(gpu, self.size.px(), pixels_per_point, clear, &prims, &mut self.deltas);
         (painted, t0.elapsed().as_secs_f32() * 1000.0)
     }
 
@@ -206,7 +206,7 @@ impl EditorHost {
     /// The texture last painted, as tight opaque RGBA rows (snapshots, screenshots).
     pub fn read_frame(&mut self, gpu: &Gpu, out: &mut Vec<u8>) -> Result<(), String> {
         let texture = self.painter.texture().ok_or("nothing painted yet")?;
-        self.shots.read(&gpu.rs, texture, self.size.px(), out)?;
+        self.shots.read(gpu, texture, self.size.px(), out)?;
         for px in out.as_chunks_mut::<4>().0 {
             px[3] = 255;
         }
