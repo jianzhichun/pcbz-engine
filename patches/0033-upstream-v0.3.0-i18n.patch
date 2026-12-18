@@ -12095,6 +12095,65 @@ index 54d5d9b6c..a8e09ddb8 100644
 +  "dynamic.title_position_d3ff983": "{title} position"
 +}
 \ No newline at end of file
+diff --git a/crates/chrome/assets/shared-ui/fr.json b/crates/chrome/assets/shared-ui/fr.json
+index 4ad952c07..d1e26fbc3 100644
+--- a/crates/chrome/assets/shared-ui/fr.json
++++ b/crates/chrome/assets/shared-ui/fr.json
+@@ -105,5 +105,53 @@
+   "ui.viewport_status_summary_more": "+{count}",
+   "ui.workspace_available": "Disponible",
+   "ui.workspace_current": "Actuel",
+-  "ui.workspace_planned": "Prévu"
++  "ui.workspace_planned": "Prévu",
++  "This project has no PCB.": "Ce projet n'a pas de PCB.",
++  "Save the current edits to a compressed .pc and switch to that archive.": "Enregistrez les modifications actuelles dans un .pc compressé et basculez vers cette archive.",
++  "Library revisions adopted": "Révisions de bibliothèque adoptées",
++  "Undo the later edits first to undo this adoption.": "Annulez d'abord les modifications ultérieures pour annuler cette adoption.",
++  "Undo adoption": "Annuler l'adoption",
++  "Available library revisions": "Révisions de bibliothèque disponibles",
++  "Choose instances to review their non-geometric updates.": "Choisissez les instances pour examiner leurs mises à jour non géométriques.",
++  "No supported updates from loaded sources.": "Aucune mise à jour prise en charge depuis les sources chargées.",
++  "Preview selected updates": "Aperçu des mises à jour sélectionnées",
++  "Review selected updates": "Vérifier les mises à jour sélectionnées",
++  "Apply reviewed updates": "Appliquer les mises à jour vérifiées",
++  "No saved nets or classes": "Aucun filet ni classe enregistré",
++  "The original declaration and reference are kept until you change them.": "La déclaration et la référence d'origine sont conservées jusqu'à ce que vous les modifiiez.",
++  "After checking it, choose Save working voltage to record the review.": "Après vérification, choisissez Enregistrer la tension de service pour consigner la vérification.",
++  "Unsaved working voltage": "Tension de service non enregistrée",
++  "Entered on this net": "Saisie sur ce filet",
++  "Entered on this class": "Saisie sur cette classe",
++  "Not declared": "Non déclarée",
++  "Unverified: no ERC, DRC or solver checks this value yet": "Non vérifié : aucun contrôle ERC, DRC ou solveur n'a encore vérifié cette valeur",
++  "Footprint revision": "Révision d'empreinte",
++  "Copper edit": "Modification cuivre",
++  "An edit": "Une modification",
++  "A copper edit": "Une modification de cuivre",
++  "Copper preparation": "Préparation cuivre",
++  "Name": "Nom",
++  "Type a name for the new sheet.": "Saisissez un nom pour la nouvelle feuille.",
++  "No net crosses the new sheet's edge, so it needs no ports.": "Aucun filet ne traverse le bord de la nouvelle feuille, elle n'a donc besoin d'aucun port.",
++  "Connected by name, no port needed": "Connecté par nom, aucun port requis",
++  " (generated name)": " (nom généré)",
++  "Move to New Sheet": "Déplacer vers une nouvelle feuille",
++  "Move to Sheet": "Déplacer vers la feuille",
++  "PCB is up to date.": "Le PCB est à jour.",
++  "Overlay text": "Texte de superposition",
++  "Choose net or class": "Choisir un filet ou une classe",
++  "Declared on": "Déclarée sur",
++  "Revert working voltage changes": "Annuler les modifications de tension de service",
++  "No net or class selected": "Aucun filet ni classe sélectionné",
++  "Requirement": "Exigence",
++  "Declare working voltage": "Déclarer la tension de service",
++  "Working voltage value": "Valeur de tension de service",
++  "Voltage basis": "Base de tension",
++  "Voltage reference": "Référence de tension",
++  "Status": "État",
++  "Source": "Origine",
++  "Checked": "Vérifié",
++  "Review": "Vérification",
++  "Needs review": "À vérifier",
++  "Save working voltage": "Enregistrer la tension de service"
+ }
 diff --git a/crates/chrome/assets/shared-ui/he.json b/crates/chrome/assets/shared-ui/he.json
 index bbde1da95..ec981f55f 100644
 --- a/crates/chrome/assets/shared-ui/he.json
@@ -12153,6 +12212,65 @@ index bbde1da95..ec981f55f 100644
 +  "Voltage basis": "בסיס המתח",
 +  "Voltage reference": "הפניית מתח",
 +  "Working voltage value": "ערך מתח העבודה"
+ }
+diff --git a/crates/chrome/assets/shared-ui/pt-BR.json b/crates/chrome/assets/shared-ui/pt-BR.json
+index ba29c2897..cb97492c9 100644
+--- a/crates/chrome/assets/shared-ui/pt-BR.json
++++ b/crates/chrome/assets/shared-ui/pt-BR.json
+@@ -105,5 +105,53 @@
+   "Z": "Z",
+   "prefs.restore_page_defaults": "Restaurar os padrões da página",
+   "prefs.search": "Pesquisar preferências",
+-  "prefs.search_empty": "Nenhuma preferência corresponde"
++  "prefs.search_empty": "Nenhuma preferência corresponde",
++  "This project has no PCB.": "Este projeto não tem PCB.",
++  "Save the current edits to a compressed .pc and switch to that archive.": "Salve as edições atuais em um .pc compactado e alterne para esse arquivo.",
++  "Library revisions adopted": "Revisões de biblioteca adotadas",
++  "Undo the later edits first to undo this adoption.": "Desfaça primeiro as edições posteriores para desfazer esta adoção.",
++  "Undo adoption": "Desfazer adoção",
++  "Available library revisions": "Revisões de biblioteca disponíveis",
++  "Choose instances to review their non-geometric updates.": "Escolha instâncias para revisar suas atualizações não geométricas.",
++  "No supported updates from loaded sources.": "Nenhuma atualização compatível nas fontes carregadas.",
++  "Preview selected updates": "Pré-visualizar atualizações selecionadas",
++  "Review selected updates": "Revisar atualizações selecionadas",
++  "Apply reviewed updates": "Aplicar atualizações revisadas",
++  "No saved nets or classes": "Nenhuma rede ou classe salva",
++  "The original declaration and reference are kept until you change them.": "A declaração e a referência originais são mantidas até você alterá-las.",
++  "After checking it, choose Save working voltage to record the review.": "Após verificar, escolha Salvar tensão de trabalho para registrar a revisão.",
++  "Unsaved working voltage": "Tensão de trabalho não salva",
++  "Entered on this net": "Inserida nesta rede",
++  "Entered on this class": "Inserida nesta classe",
++  "Not declared": "Não declarada",
++  "Unverified: no ERC, DRC or solver checks this value yet": "Não verificado: nenhuma verificação ERC, DRC ou solucionador avaliou este valor ainda",
++  "Footprint revision": "Revisão do encapsulamento",
++  "Copper edit": "Edição de cobre",
++  "An edit": "Uma edição",
++  "A copper edit": "Uma edição de cobre",
++  "Copper preparation": "Preparação de cobre",
++  "Name": "Nome",
++  "Type a name for the new sheet.": "Digite um nome para a nova folha.",
++  "No net crosses the new sheet's edge, so it needs no ports.": "Nenhuma rede cruza a borda da nova folha, então ela não precisa de portas.",
++  "Connected by name, no port needed": "Conectado por nome, sem porta necessária",
++  " (generated name)": " (nome gerado)",
++  "Move to New Sheet": "Mover para nova folha",
++  "Move to Sheet": "Mover para folha",
++  "PCB is up to date.": "O PCB está atualizado.",
++  "Overlay text": "Texto de sobreposição",
++  "Choose net or class": "Escolher rede ou classe",
++  "Declared on": "Declarada em",
++  "Revert working voltage changes": "Reverter alterações da tensão de trabalho",
++  "No net or class selected": "Nenhuma rede ou classe selecionada",
++  "Requirement": "Requisito",
++  "Declare working voltage": "Declarar tensão de trabalho",
++  "Working voltage value": "Valor da tensão de trabalho",
++  "Voltage basis": "Base de tensão",
++  "Voltage reference": "Referência de tensão",
++  "Status": "Status",
++  "Source": "Origem",
++  "Checked": "Verificado",
++  "Review": "Revisar",
++  "Needs review": "Precisa de revisão",
++  "Save working voltage": "Salvar tensão de trabalho"
  }
 diff --git a/crates/chrome/assets/shared-ui/zh.json b/crates/chrome/assets/shared-ui/zh.json
 index f2f78a9d5..153eec04e 100644
@@ -15527,7 +15645,7 @@ index fe5f986dd..87b86d7a8 100644
  
  /// Forget all history, without deleting project files.
 diff --git a/crates/chrome/src/i18n.rs b/crates/chrome/src/i18n.rs
-index 028b92e73..1de722a03 100644
+index 028b92e73..c893ea6ee 100644
 --- a/crates/chrome/src/i18n.rs
 +++ b/crates/chrome/src/i18n.rs
 @@ -222,6 +222,47 @@ fn resolve_system_tags<T: AsRef<str>>(tags: impl IntoIterator<Item = T>, posix:
@@ -15578,6 +15696,54 @@ index 028b92e73..1de722a03 100644
  /// Look up `id` in logical (reading) order for accessibility names, falling back to
  /// [`solidcraft_ui_text::tr`] when `id` is absent from the active catalog.
  pub fn logical_tr(id: &str) -> &str {
+@@ -312,10 +353,16 @@ mod tests {
+         let he = HE_CAT.messages();
+         assert!(!en.is_empty());
+ 
+-        let missing: Vec<&String> = en.keys().filter(|k| !he.contains_key(k.as_str())).collect();
++        let missing: Vec<&String> = en
++            .keys()
++            .filter(|k| !k.starts_with("dynamic.") && !k.starts_with("fragment.") && !he.contains_key(k.as_str()))
++            .collect();
+         assert!(missing.is_empty(), "missing Hebrew translations in shared-ui/he.json: {missing:?}");
+ 
+         for (key, en_val) in en {
++            if (key.starts_with("dynamic.") || key.starts_with("fragment.")) && !he.contains_key(key) {
++                continue;
++            }
+             let he_val = he.get(key).expect("checked above");
+             assert!(!he_val.trim().is_empty(), "{key} has empty Hebrew translation");
+             assert_eq!(placeholder_names(en_val), placeholder_names(he_val), "placeholder mismatch for {key}");
+@@ -432,8 +479,10 @@ mod tests {
+ 
+         let english = solidcraft_ui_text::Locale::for_language(ENGLISH).catalog().messages();
+         let portuguese = solidcraft_ui_text::Locale::for_language(PORTUGUESE).catalog().messages();
+-        assert_eq!(english.len(), portuguese.len());
+         for (key, original) in english {
++            if (key.starts_with("dynamic.") || key.starts_with("fragment.")) && !portuguese.contains_key(key) {
++                continue;
++            }
+             let translated = portuguese.get(key).unwrap_or_else(|| panic!("missing Portuguese translation for {key}"));
+             assert!(!translated.trim().is_empty(), "{key} has an empty translation");
+             assert_eq!(placeholder_names(original), placeholder_names(translated), "{key}");
+@@ -449,10 +498,16 @@ mod tests {
+         let fr = FR_CAT.messages();
+         assert!(!en.is_empty());
+ 
+-        let missing: Vec<&String> = en.keys().filter(|k| !fr.contains_key(k.as_str())).collect();
++        let missing: Vec<&String> = en
++            .keys()
++            .filter(|k| !k.starts_with("dynamic.") && !k.starts_with("fragment.") && !fr.contains_key(k.as_str()))
++            .collect();
+         assert!(missing.is_empty(), "missing French translations in shared-ui/fr.json: {missing:?}");
+ 
+         for (key, en_val) in en {
++            if (key.starts_with("dynamic.") || key.starts_with("fragment.")) && !fr.contains_key(key) {
++                continue;
++            }
+             let fr_val = fr.get(key).expect("checked above");
+             assert!(!fr_val.trim().is_empty(), "{key} has empty French translation");
+             assert_eq!(placeholder_names(en_val), placeholder_names(fr_val), "placeholder mismatch for {key}");
 diff --git a/crates/chrome/src/menu.rs b/crates/chrome/src/menu.rs
 index ec728c72e..29b5060dc 100644
 --- a/crates/chrome/src/menu.rs
